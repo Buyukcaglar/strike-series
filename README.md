@@ -27,7 +27,7 @@ your own computer.
 | F6, F7 | widescreen; smooth motion between the game's ticks (Urban Strike so far) |
 | mouse wheel, Ctrl with + - 0 | zoom (Urban Strike so far) |
 | F8 | CRT filter: off, scanlines, full tube |
-| F9, F10 | television or square pixel shape; whole multiples only |
+| F9, F10 | television or square pixel shape; integer scaling |
 
 ## Documents
 

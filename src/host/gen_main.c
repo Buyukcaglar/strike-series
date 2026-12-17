@@ -123,7 +123,7 @@ static void help(void)
         {"F7", "Smooth motion", NULL, NOTE_SWITCH, view_opt.smooth, !world, NULL, false},
         {"F8", "CRT filter", crt_name[opt.crt], NOTE_CHOICE, false, false, NULL, false},
         {"F9", "Picture shape", opt.tv_shape ? "Television" : "Square pixels", NOTE_CHOICE, false, false, NULL, false},
-        {"F10", "Whole multiples only", NULL, NOTE_SWITCH, opt.integer, false, NULL, false},
+        {"F10", "Integer scaling", NULL, NOTE_SWITCH, opt.integer, false, NULL, false},
         {"Mouse\xc2\xa0wheel", "Zoom", zoom_text(), NOTE_CHOICE, false, !world, NULL, false},
         {"Alt Enter", "Full screen", NULL, NOTE_SWITCH, full(), false, NULL, false}};
     char t[200];
@@ -169,7 +169,7 @@ static void change(int which, int dir)
         break;
     case ROW_INTEGER:
         opt.integer = !opt.integer;
-        announce("Whole multiples only", opt.integer ? "on" : "off");
+        announce("Integer scaling", opt.integer ? "on" : "off");
         break;
     case ROW_ZOOM:                                          /* 0: back to the game's own size */
         if (scene_exists) view_opt.zoom = dir ? SDL_clamp(view_opt.zoom - dir, VIEW_ZOOM_IN, VIEW_ZOOM_OUT) : 0;

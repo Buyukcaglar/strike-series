@@ -61,6 +61,8 @@ bool scene_now(SceneWhere *w);           /* true: the world is shown and the gam
 bool scene_busy(void);                   /* when scene_now is false: the game is still at a tick (not at a screen) */
 bool scene_view(SceneView *v);           /* between gen_borrow and gen_return: fills v (x, y set, multiples of 8) */
 
+void scene_frame(void);                  /* after every frame, before anything is shown: the game's defaults we change */
+
 /* ---- scene.c */
 /* The kept map for this place, or one to fill (*found false). */
 SceneMap *scene_map(int x, int y, uint32_t key, bool *found);

@@ -25,14 +25,15 @@ static const Bind common[ACT_COUNT] = {          /* A, B, C lie in a row as on t
     {NONE, NONE}, {SDL_SCANCODE_RETURN, BT(START)}, {NONE, BT(BACK)}};
 
 #define DIRECTIONS "Up", "Down", "Left", "Right"
+#define STRIKE6 "Hellfires (A)", "Hydras (B)", "Guns (C)"
 #define STRIKE "Hellfires, jink (A)", "Hydras (B)", "Guns (C)"
 #define WEAPONS "The game's own options can exchange the\nweapons of A, B and C."
-#define SIX "Only with JOYSTICK: 6 BUTTON in the game's own\noptions."
+#define SIX "With JOYSTICK: 3 BUTTON in the game's own options\nthe Hellfire button does this instead."
 static const struct Game {
     const char *id, *label[ACT_COUNT], *about[ACT_COUNT];
 } game[] = {                                     /* from the games' options and their reading of the controller */
-    {"urban", {DIRECTIONS, STRIKE, "Jink (X)", "Release load (Y)", "Button Z", "Mode", "Start"},
-     {[ACT_A] = WEAPONS, [ACT_B] = WEAPONS, [ACT_C] = WEAPONS, [ACT_X] = SIX, [ACT_Y] = SIX, [ACT_Z] = SIX, [ACT_MODE] = SIX}},
+    {"urban", {DIRECTIONS, STRIKE6, "Jink (X)", "Release load (Y)", "Button Z", "Mode", "Start"},
+     {[ACT_A] = WEAPONS, [ACT_B] = WEAPONS, [ACT_C] = WEAPONS, [ACT_X] = SIX, [ACT_Y] = SIX, [ACT_Z] = "The game has no use for it that is known.", [ACT_MODE] = "The game has no use for it that is known."}},
     {"desert-gen", {DIRECTIONS, STRIKE, [ACT_START] = "Start"}, {[ACT_A] = WEAPONS, [ACT_B] = WEAPONS, [ACT_C] = WEAPONS}},
     {"jungle-gen", {DIRECTIONS, STRIKE, [ACT_START] = "Start"}, {[ACT_A] = WEAPONS, [ACT_B] = WEAPONS, [ACT_C] = WEAPONS}},
     {"battletech", {DIRECTIONS, "Weapon A", "Weapon B", "Weapon C", [ACT_START] = "Start"}, {0}},

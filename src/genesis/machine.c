@@ -7,6 +7,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include "genesis.h"
+#include "scene.h"
 
 M68K M;
 uint8_t g_rom[ROM_SPACE + 4], g_ram[0x10000 + 4];
@@ -228,6 +229,7 @@ void gen_frame(void)
         else interp_step();
     }
     snd_sync(M.cyc);
+    scene_frame();
     gen_frame_no++;
 }
 

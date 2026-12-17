@@ -5,5 +5,6 @@
 
 const bool scene_exists = false;
 bool scene_now(SceneWhere *w) { (void)w; return false; }
+void scene_frame(void) {}
 bool scene_busy(void) { return false; }
 bool scene_view(SceneView *v) { (void)v; return false; }
