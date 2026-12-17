@@ -86,7 +86,7 @@ def genesis_jobs():
            '-I' + os.path.join(TP, 'nuked-opn2'), '-I' + os.path.join(TP, 'z80')]
     o = os.path.join(B, 'obj', 'genesis')
     jobs = []
-    for s in ('machine', 'vdp', 'sound', 'interp'):
+    for s in ('machine', 'vdp', 'sound', 'interp', 'scene', 'view'):
         jobs.append((os.path.join(ROOT, 'src', 'genesis', s + '.c'), os.path.join(o, s + '.o'), ['-O2'] + WARN + inc))
     for s in (os.path.join(TP, 'musashi', 'm68kcpu.c'), os.path.join(TP, 'musashi', 'softfloat', 'softfloat.c'),
               os.path.join(ops, 'm68kops.c'), os.path.join(TP, 'nuked-opn2', 'ym3438.c'),
@@ -106,6 +106,10 @@ def build_genesis(game, rom, headless):
     o = os.path.join(B, 'obj', game)
     for s in sorted(glob.glob(os.path.join(gen, '*.c'))):
         jobs.append((s, os.path.join(o, os.path.basename(s)[:-2] + '.o'), ['-O1', '-w'] + inc))
+    scene = os.path.join(ROOT, 'src', 'genesis', 'scene_%s.c' % game)
+    if not os.path.exists(scene):
+        scene = os.path.join(ROOT, 'src', 'genesis', 'scene_none.c')
+    jobs.append((scene, os.path.join(o, 'scene_game.o'), ['-O2'] + WARN + inc))
     if headless:
         jobs.append((os.path.join(ROOT, 'src', 'genesis', 'headless.c'), os.path.join(o, 'headless.o'), ['-O2'] + WARN + inc))
         objs = compile_all(jobs)

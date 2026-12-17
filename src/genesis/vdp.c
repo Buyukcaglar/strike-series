@@ -143,6 +143,13 @@ static void control(uint32_t v)
     second = false;
     addr = (addr & 0x3fff) | (v & 3) << 14;
     code = (code & 3) | ((v >> 2) & 0x3c);
+    if (gen_trace) {
+        static const char *const to[8] = {"read", "VRAM", "?", "CRAM", "read VSRAM", "VSRAM", "?", "?"};
+        fprintf(gen_trace, "%u %3d      pc %06x %s %04x", gen_frame_no, cur_line(), M.pc & 0xffffff, to[code & 7], addr);
+        if (code & 0x20) fprintf(gen_trace, " dma from %06x words %04x", (uint32_t)(vdp_reg[23] & 0x7f) << 17 |
+                                 (uint32_t)vdp_reg[22] << 9 | (uint32_t)vdp_reg[21] << 1, vdp_reg[19] | vdp_reg[20] << 8);
+        fprintf(gen_trace, " step %d\n", vdp_reg[15]);
+    }
     if ((code & 0x20) && (vdp_reg[1] & 0x10)) dma();
 }
 
@@ -196,9 +203,10 @@ void vdp_write(uint32_t a, uint32_t v, int size)
 
 /* ------------------------------------------------------------------ the picture */
 #define PRI 0x80
+uint32_t vdp_over[VDP_H][VDP_W];
 static uint8_t lb[2][VDP_W + 32], ls[VDP_W];
 
-static void tiles(uint8_t *out, uint32_t cell, uint32_t row)      /* eight pixels: priority, palette, colour */
+void vdp_tile(uint8_t *out, uint32_t cell, uint32_t row)
 {
     uint32_t p = ((cell & 0x7ff) << 5) + ((cell & 0x1000) ? 7 - row : row) * 4;
     uint32_t d = VRAM16(p) << 16 | VRAM16(p + 2);
@@ -230,7 +238,7 @@ static void plane(int which, int line, int width)
         if (vc > 19) vc = 19;
         y = ((uint32_t)line + vdp_vsram[vc * 2 + which]) & (ph * 8 - 1);
         cx = ((sx >> 3) + (uint32_t)col) & (pw - 1);
-        tiles(&lb[which][8 + col * 8 - (int)fine], VRAM16(base + ((y >> 3) * pw + cx) * 2), y & 7);
+        vdp_tile(&lb[which][8 + col * 8 - (int)fine], VRAM16(base + ((y >> 3) * pw + cx) * 2), y & 7);
     }
 }
 
@@ -243,8 +251,9 @@ static void window(int line, int width)
     else if (vdp_reg[17] & 0x80) { x0 = hp; x1 = width; }
     else x1 = hp;
     if (x1 > width) x1 = width;
+    for (x = x0; x < x1; x++) vdp_over[line][x] = 1;
     for (x = x0; x < x1; x += 8)
-        tiles(&lb[0][8 + x], VRAM16(base + (uint32_t)((line >> 3) * (h40 ? 64 : 32) + (x >> 3)) * 2), (uint32_t)line & 7);
+        vdp_tile(&lb[0][8 + x], VRAM16(base + (uint32_t)((line >> 3) * (h40 ? 64 : 32) + (x >> 3)) * 2), (uint32_t)line & 7);
 }
 
 static void sprites(int line, int width)
@@ -270,7 +279,7 @@ static void sprites(int line, int width)
                 uint8_t t[8];
                 if (++cells > width / 8) return;
                 if (masked || px <= -8 || px >= width) continue;
-                tiles(t, (at & 0xe800) | ((at + (uint32_t)(cx * h) + (row >> 3)) & 0x7ff), row & 7);
+                vdp_tile(t, (at & 0xe800) | ((at + (uint32_t)(cx * h) + (row >> 3)) & 0x7ff), row & 7);
                 for (i = 0; i < 8; i++)
                     if (px + i >= 0 && px + i < width && (t[i] & 15) && !(ls[px + i] & 15)) ls[px + i] = t[i];
             }
@@ -287,6 +296,7 @@ static void draw(int line)
     uint8_t bg = vdp_reg[7] & 63;
     bool sh = vdp_reg[12] & 8;
     vdp_pic_w = width;
+    memset(vdp_over[line], 0, sizeof vdp_over[line]);
     vdp_pic_h = (vdp_reg[1] & 8) ? 240 : 224;
     if (!(vdp_reg[1] & 0x40)) { for (x = 0; x < width; x++) out[x] = rgb[1][bg]; return; }
     plane(1, line, width);
@@ -306,8 +316,42 @@ static void draw(int line)
             else { c = s & 63; if (sh && ((s & PRI) || (s & 15) == 14)) lum = 1; }
         }
         out[x] = rgb[lum][c];
+        if (vdp_over[line][x]) vdp_over[line][x] = a & 15 ? rgb[1][a & 63] : 0;
     }
     if (vdp_reg[0] & 0x20) for (x = 0; x < 8; x++) out[x] = rgb[1][bg];
+}
+
+uint32_t vdp_rgb(int i) { return rgb[1][i & 63]; }
+
+static struct {
+    uint8_t vram[0x10000], reg[32];
+    uint16_t cram[64], vsram[64];
+    uint32_t addr, code, rgb[3][64];
+    bool second, fill_wait, vint, hint;
+    int64_t dma_until;
+} kept;
+
+void vdp_keep(void)
+{
+    memcpy(kept.vram, vdp_vram, sizeof vdp_vram);
+    memcpy(kept.reg, vdp_reg, sizeof vdp_reg);
+    memcpy(kept.cram, vdp_cram, sizeof vdp_cram);
+    memcpy(kept.vsram, vdp_vsram, sizeof vdp_vsram);
+    memcpy(kept.rgb, rgb, sizeof rgb);
+    kept.addr = addr; kept.code = code; kept.second = second; kept.fill_wait = fill_wait;
+    kept.vint = vdp_vint; kept.hint = vdp_hint; kept.dma_until = dma_until;
+    second = fill_wait = false;
+}
+
+void vdp_back(void)
+{
+    memcpy(vdp_vram, kept.vram, sizeof vdp_vram);
+    memcpy(vdp_reg, kept.reg, sizeof vdp_reg);
+    memcpy(vdp_cram, kept.cram, sizeof vdp_cram);
+    memcpy(vdp_vsram, kept.vsram, sizeof vdp_vsram);
+    memcpy(rgb, kept.rgb, sizeof rgb);
+    addr = kept.addr; code = kept.code; second = kept.second; fill_wait = kept.fill_wait;
+    vdp_vint = kept.vint; vdp_hint = kept.hint; dma_until = kept.dma_until;
 }
 
 void vdp_line(int line)

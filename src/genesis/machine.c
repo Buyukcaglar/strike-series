@@ -13,9 +13,11 @@ uint8_t g_rom[ROM_SPACE + 4], g_ram[0x10000 + 4];
 uint16_t gen_pad[2];
 bool gen_interp_only;
 uint32_t gen_frame_no;
+void (*gen_on_vblank)(void);
 
 static uint16_t region_at[ROM_SPACE / 2];        /* region number + 1 of the instruction at an even address */
 static bool force_interp, stopped, frame_done;
+static bool quiet;                               /* a borrowed call: only the memory and the picture processor exist */
 
 static int64_t frame_mclk;                       /* master clocks at the start of the frame */
 static int line, half;                           /* half: 0 = the line's start is next, 1 = its blank */
@@ -79,6 +81,7 @@ static uint32_t io_read8(uint32_t a)
 uint32_t io_read(uint32_t a, int size)
 {
     if (a >= 0xc00000u && a < 0xe00000u) return vdp_read(a, size);
+    if (quiet) return 0;
     if (size == 1) return io_read8(a);
     if (a >= 0xa00000u && a < 0xa10000u) { uint32_t v = io_read8(a); return v << 8 | v; }
     if (a < 0xa10020u && a >= 0xa10000u) { uint32_t v = io_read8(a | 1); return v << 8 | v; }
@@ -88,7 +91,8 @@ uint32_t io_read(uint32_t a, int size)
 void io_write(uint32_t a, uint32_t v, int size)
 {
     static bool busreq, reset = true;
-    if (a >= 0xc00000u) { vdp_write(a, v, size); return; }
+    if (a >= 0xc00000u) { if (!quiet || (a & 0x1f) < 0x10) vdp_write(a, v, size); return; }
+    if (quiet) return;
     if (a >= 0xa00000u && a < 0xa10000u) {
         if (snd_bus_granted()) snd_z80_space_write(a & 0xffff, size == 2 ? v >> 8 : v);
         return;
@@ -153,6 +157,7 @@ static void events(void)
             snd_sync(next_event);
             if (line == 224) snd_z80_int(true);
             if (line == 225) snd_z80_int(false);
+            if (line == vdp_pic_h && gen_on_vblank) gen_on_vblank();
             vdp_line(line);
             half = 1;
             next_event = line_start() + 366;
@@ -170,6 +175,25 @@ static void events(void)
     M.ev = next_event;
     if (vdp_vint && (vdp_reg[1] & 0x20) && M.ipl < 6) { vdp_vint = false; take_interrupt(6); }
     else if (vdp_hint && (vdp_reg[0] & 0x10) && M.ipl < 4) { vdp_hint = false; take_interrupt(4); }
+}
+
+/* A trace for finding one's way in a game: calls, and what goes to the video processor (the interpreter runs). */
+FILE *gen_trace;
+static int depth;
+
+static void trace_step(void)
+{
+    uint32_t pc = M.pc & 0xffffffu, op = RW(pc);
+    if (op == 0x4e75 || op == 0x4e73) depth--;
+    if ((op & 0xff00) == 0x6100 || (op & 0xffc0) == 0x4e80) {
+        depth++;
+        interp_step();
+        fprintf(gen_trace, "%u %3d %*s%06x -> %06x  d0 %08x d1 %08x a0 %06x a1 %06x a2 %06x\n", gen_frame_no, line,
+                depth < 0 ? 0 : depth > 30 ? 30 : depth, "", pc, M.pc & 0xffffffu, M.d[0], M.d[1], M.a[0] & 0xffffffu,
+                M.a[1] & 0xffffffu, M.a[2] & 0xffffffu);
+        return;
+    }
+    interp_step();
 }
 
 static void note_miss(uint32_t pc)
@@ -200,10 +224,56 @@ void gen_frame(void)
         follow = true;
         force_interp = false;
         if (RW(pc) == 0x4e72) { M.pc = pc + 4; SET_SR(RW(pc + 2)); stopped = true; continue; }
-        interp_step();
+        if (gen_trace) trace_step();
+        else interp_step();
     }
     snd_sync(M.cyc);
     gen_frame_no++;
+}
+
+/* ------------------------------------------------------------------ borrowed calls, for the scene (scene.c) */
+static struct { M68K m; uint8_t ram[0x10000]; bool force, stop; } kept;
+
+void gen_borrow(void)
+{
+    kept.m = M;
+    memcpy(kept.ram, g_ram, sizeof kept.ram);
+    kept.force = force_interp;
+    kept.stop = stopped;
+    vdp_keep();
+    quiet = true;
+}
+
+void gen_return(void)
+{
+    M = kept.m;
+    memcpy(g_ram, kept.ram, sizeof kept.ram);
+    force_interp = kept.force;
+    stopped = kept.stop;
+    vdp_back();
+    quiet = false;
+}
+
+bool gen_call(uint32_t addr)
+{
+    enum { HOME = 0xb00000 };                        /* nothing is there */
+    uint32_t sp = M.a[7], n;
+    M.ipl = 7;
+    force_interp = stopped = false;
+    PUSH32(HOME);
+    M.pc = addr;
+    for (n = 0; n < 2000000; n++) {
+        uint32_t pc = M.pc & 0xffffffu;
+        unsigned r;
+        if (pc == HOME) return M.a[7] == sp;
+        M.ev = INT64_MAX;
+        r = pc < ROM_SPACE && !(pc & 1) ? region_at[pc >> 1] : 0;
+        if (r && !force_interp && !gen_interp_only) { (*rt_regions[r - 1].fn)(); continue; }
+        if (!r) note_miss(pc);
+        force_interp = false;
+        interp_step();
+    }
+    return false;
 }
 
 int gen_misses(const uint32_t **addr) { *addr = miss; return nmiss; }

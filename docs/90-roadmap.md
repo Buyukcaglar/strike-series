@@ -2,8 +2,8 @@
 
 **State (2026-12-17):** phase 1 done. Phase 2: the recompiler, the machine and the window front end work; all four
 Genesis versions start and were flown in their first mission by scripted input. Open in phase 2: play to the endings,
-sound checked by ear, the SNES comparison, and the scene layer for the enhancements. Of the enhancements only the CRT
-filter exists. Phases 3, 4 and the other enhancements have not been started.
+sound checked by ear, and the SNES comparison. Phase 5: the CRT filter works in all four; widescreen, zoom and smooth
+motion work in Urban Strike (docs/10-scene.md), not yet in the others. Phases 3 and 4 have not been started.
 
 ## Proposed anchors
 - **Desert Strike: DOS CD** (Gremlin, 1995). 256-colour art, and the CD needs no hard-disk install. The floppy version asks for a code wheel.

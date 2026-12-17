@@ -22,6 +22,8 @@ your own computer.
 |---|---|
 | Arrows; Z, X, C; A, S, D; Enter | direction pad; A, B, C; X, Y, Z; Start (or a game controller) |
 | Alt+Enter, P | full screen, pause |
+| F6, F7 | widescreen; smooth motion between the game's ticks (Urban Strike so far) |
+| mouse wheel, Ctrl with + - 0 | zoom (Urban Strike so far) |
 | F8 | CRT filter: off, scanlines, full tube |
 | F9, F10 | television or square pixel shape; whole multiples only |
 

@@ -3,11 +3,17 @@
  *
  * Usage: GAME_headless ROM [--frames N] [--input FRAME:BUTTONS[:HOLD],...] [--shots DIR --every N] [--wav FILE]
  *                      [--misses FILE] [--interp] [--hash N]
+ *                      [--wide WxH]   takes the scene that large; counts how often it equals the game's own picture
+ *                      [--steps FRAME:DIR] [--zoom N]   the view at eighths of the way from that frame to the next, as the
+ *                      window shows it at 1080 lines (16:9); measures the time of all views
+ *                      [--trace FROM:TO:FILE] [--dump FRAME:FILE]   (FILE: RAM, VRAM, CRAM, VSRAM, registers)
  * BUTTONS are letters: U D L R A B C X Y Z S (start). */
 #include <stdio.h>
 #include <stdlib.h>
 #include <time.h>
 #include "genesis.h"
+#include "scene.h"
+#include "view.h"
 
 static struct { uint32_t from, to; uint16_t b; } in[1024];
 static int nin;
@@ -20,6 +26,75 @@ static uint16_t buttons(const char *s)
     return b;
 }
 
+/* the scene: taken when a picture is complete, and compared with the next one, which shows the same tick */
+static Scene scene;
+static int wide_w, wide_h;
+static uint32_t wide[1024 * 2048], same, anim, differ, off;
+static bool fresh;
+static clock_t scene_time;
+
+static void on_vblank(void)
+{
+    static uint32_t own[VDP_H][VDP_W];
+    clock_t t;
+    if (fresh) {
+        int x, y, n = 0, m = 0, i, k;
+        static uint8_t near[VDP_H][VDP_W];           /* where objects are: their animation is a tick ahead */
+        memset(near, 0, sizeof near);
+        for (i = 0; i < scene.views; i++)
+            for (k = 0; k < scene.v[i].sprites; k++) {
+                const SceneSprite *p = &scene.v[i].spr[k];
+                for (y = p->y - scene.at.cam_y - 16; y < p->y - scene.at.cam_y + p->h + 16; y++)
+                    for (x = p->x - scene.at.cam_x - 16; x < p->x - scene.at.cam_x + p->w + 16; x++)
+                        if (y >= 0 && y < VDP_H && x >= 0 && x < VDP_W) near[y][x] = 1;
+            }
+        scene_colors(&scene);
+        scene_draw(&scene, 1, 1, scene.at.cam_x, scene.at.cam_y, vdp_pic_w, vdp_pic_h, own[0], VDP_W);
+        for (y = 0; y < vdp_pic_h; y++)
+            for (x = 0; x < vdp_pic_w; x++)
+                if (!vdp_over[y][x] && own[y][x] != vdp_pic[y][x]) { if (near[y][x]) m++; else n++; }
+        if (n) { differ++; off += (uint32_t)n; } else if (m) anim++; else same++;
+        if (n && getenv("SCENE_LOG")) printf("frame %u: %d pixels differ\n", gen_frame_no, n);
+    }
+    t = clock();
+    if ((fresh = scene_now(&scene.at))) {
+        int x0 = scene.at.cam_x + 160 - wide_w / 2, y0 = scene.at.cam_y + 112 - wide_h / 2;
+        if (x0 > scene.at.world_w - wide_w) x0 = scene.at.world_w - wide_w;
+        if (y0 > scene.at.world_h - wide_h) y0 = scene.at.world_h - wide_h;
+        fresh = scene_take(&scene, x0 < 0 ? 0 : x0, y0 < 0 ? 0 : y0, wide_w, wide_h);
+    }
+    if (fresh) {
+        scene_draw(&scene, 1, 1, scene.x, scene.y, scene.w, scene.h, wide, scene.w);
+        scene_time += clock() - t;
+    }
+}
+
+/* what the window program shows, without the window */
+static uint32_t view_px[VIEW_MAX_W * VIEW_MAX_H];
+static clock_t view_time;
+static uint32_t view_count, view_message;
+
+static void steps(const char *dir)
+{
+    int w, h, k, i, x, y, n = dir ? 8 : 1;
+    for (i = 0; i < n; i++) {
+        clock_t t = clock();
+        char p[512];
+        FILE *f;
+        if (!view_draw(i / 8.0, 1080, view_px, VIEW_MAX_W, &w, &h, &k)) return;
+        view_time += clock() - t;
+        view_count++;
+        if (!dir) break;
+        snprintf(p, sizeof p, "%s/%d.ppm", dir, i);
+        if (!(f = fopen(p, "wb"))) return;
+        fprintf(f, "P6 %d %d 255\n", w, h);
+        for (y = 0; y < h; y++)
+            for (x = 0; x < w; x++) { uint32_t c = view_px[y * VIEW_MAX_W + x]; fputc(c >> 16 & 255, f); fputc(c >> 8 & 255, f); fputc(c & 255, f); }
+        fclose(f);
+    }
+    for (y = 0; y < vdp_pic_h; y++) if (vdp_over[y][0]) { if (!view_message) printf("first message over the world: frame %u\n", gen_frame_no); view_message++; break; }
+}
+
 static void shot(const char *dir)
 {
     char p[512];
@@ -27,6 +102,12 @@ static void shot(const char *dir)
     int x, y;
     snprintf(p, sizeof p, "%s/%06u.ppm", dir, gen_frame_no);
     if (!(f = fopen(p, "wb"))) return;
+    if (fresh) {
+        fprintf(f, "P6 %d %d 255\n", scene.w, scene.h);
+        for (x = 0; x < scene.w * scene.h; x++) { fputc(wide[x] >> 16 & 255, f); fputc(wide[x] >> 8 & 255, f); fputc(wide[x] & 255, f); }
+        fclose(f);
+        return;
+    }
     fprintf(f, "P6 %d %d 255\n", vdp_pic_w, vdp_pic_h);
     for (y = 0; y < vdp_pic_h; y++)
         for (x = 0; x < vdp_pic_w; x++) {
@@ -45,6 +126,10 @@ int main(int argc, char **argv)
     long n;
     uint32_t total = 0;
     clock_t t0;
+    uint32_t tfrom = 0, tto = 0, dat = 0;
+    uint32_t steps_at = 0;
+    char *steps_dir = NULL;
+    char *te, *tfile = NULL, *dfile = NULL;
     int a;
     if (argc < 2) { fprintf(stderr, "usage: %s ROM [options]\n", argv[0]); return 2; }
     for (a = 2; a < argc; a++) {
@@ -56,6 +141,19 @@ int main(int argc, char **argv)
         else if (!strcmp(argv[a], "--shots")) shots = argv[++a];
         else if (!strcmp(argv[a], "--wav")) wav = argv[++a];
         else if (!strcmp(argv[a], "--misses")) misses = argv[++a];
+        else if (!strcmp(argv[a], "--wide")) {
+            if (sscanf(argv[++a], "%dx%d", &wide_w, &wide_h) != 2 || wide_w < 320 || wide_h < 224 || wide_w * wide_h > 1024 * 2048) return 2;
+            gen_on_vblank = on_vblank;
+        }
+        else if (!strcmp(argv[a], "--steps")) {
+            steps_at = (uint32_t)strtoul(argv[++a], &te, 10);
+            steps_dir = te + 1;
+            view_init();
+            view_shape(16.0 / 9 / VIEW_PIXEL_SHAPE);
+        }
+        else if (!strcmp(argv[a], "--zoom")) view_opt.zoom = atoi(argv[++a]);
+        else if (!strcmp(argv[a], "--trace")) { tfrom = (uint32_t)strtoul(argv[++a], &te, 10); tto = (uint32_t)strtoul(te + 1, &te, 10); tfile = te + 1; }
+        else if (!strcmp(argv[a], "--dump")) { dat = (uint32_t)strtoul(argv[++a], &te, 10); dfile = te + 1; }
         else if (!strcmp(argv[a], "--input")) {
             const char *s = argv[++a];
             while (s && *s && nin < 1024) {
@@ -85,7 +183,18 @@ int main(int argc, char **argv)
         int k;
         gen_pad[0] = 0;
         for (k = 0; k < nin; k++) if (i >= in[k].from && i < in[k].to) gen_pad[0] |= in[k].b;
+        if (tfile && i == tfrom) { gen_trace = fopen(tfile, "w"); gen_interp_only = true; }
+        if (tfile && i == tto) { fclose(gen_trace); gen_trace = NULL; gen_interp_only = false; }
         gen_frame();
+        if (steps_dir) steps(gen_frame_no == steps_at ? steps_dir : NULL);
+        if (dfile && gen_frame_no == dat && (f = fopen(dfile, "wb"))) {
+            fwrite(g_ram, 1, 0x10000, f);
+            fwrite(vdp_vram, 1, 0x10000, f);
+            fwrite(vdp_cram, 2, 64, f);
+            fwrite(vdp_vsram, 2, 64, f);
+            fwrite(vdp_reg, 1, 32, f);
+            fclose(f);
+        }
         while ((k = gen_audio(s, 2048)) > 0) { if (fw) fwrite(s, 4, (size_t)k, fw); total += (uint32_t)k; }
         if (shots && gen_frame_no % every == 0) shot(shots);
         if (hash && gen_frame_no % hash == 0) printf("%u %08x\n", gen_frame_no, gen_state_hash());
@@ -96,6 +205,10 @@ int main(int argc, char **argv)
         double s = (double)(clock() - t0) / CLOCKS_PER_SEC;
         fprintf(stderr, "%u frames in %.2f s (%.0f a second), pc %06x, %d addresses interpreted\n", frames, s,
                 frames / (s > 0 ? s : 1), M.pc, c);
+        if (view_count) fprintf(stderr, "%u views, %.2f ms each, %u with a message\n", view_count,
+                                1000.0 * (double)view_time / CLOCKS_PER_SEC / view_count, view_message);
+        if (same + anim + differ) fprintf(stderr, "scenes: %u equal to the game's picture, %u but for a step of an animation, %u not (%.0f pixels each), %.2f ms each\n", same, anim,
+                                   differ, differ ? (double)off / differ : 0.0, 1000.0 * (double)scene_time / CLOCKS_PER_SEC / (same + anim + differ));
         if (misses && (f = fopen(misses, "w"))) { for (k = 0; k < c; k++) fprintf(f, "%06x\n", m[k]); fclose(f); }
     }
     if (fw) {

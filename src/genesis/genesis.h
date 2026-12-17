@@ -6,6 +6,7 @@
 
 #include <stdbool.h>
 #include <stdint.h>
+#include <stdio.h>
 #include "cpu.h"
 
 /* time: M.cyc counts 68000 clocks; a line is 3420 master clocks, the 68000's clock is a seventh of the master's */
@@ -30,11 +31,18 @@ void gen_frame(void);                                /* until the next picture i
 int gen_audio(int16_t *out, int max);                /* takes up to max stereo samples made since the last call */
 int gen_misses(const uint32_t **addr);               /* addresses the interpreter had to run */
 uint32_t gen_state_hash(void);
+extern void (*gen_on_vblank)(void);      /* called when the picture is complete, before the game's interrupt */
+extern FILE *gen_trace;                  /* calls and video transfers are written here (with gen_interp_only) */
 
 /* ---- machine.c */
 int64_t line_start(void);                /* M.cyc at the start of the current line */
 int cur_line(void);
 void irq_recheck(void);
+/* Between gen_borrow and gen_return the game's routines can be called (registers in M) on the real memory; nothing
+ * else of the machine runs, no time passes, and gen_return puts everything back. */
+void gen_borrow(void);
+void gen_return(void);
+bool gen_call(uint32_t addr);            /* false: it did not come back */
 
 /* ---- vdp.c */
 #define VDP_W 320
@@ -50,6 +58,11 @@ uint32_t vdp_read(uint32_t a, int size);
 void vdp_write(uint32_t a, uint32_t v, int size);
 void vdp_line(int line);                 /* draws a line, or starts the vertical blank */
 void vdp_hblank(int line);
+void vdp_keep(void);                     /* for gen_borrow and gen_return */
+void vdp_back(void);
+void vdp_tile(uint8_t *out, uint32_t cell, uint32_t row);    /* eight pixels: priority 0x80, palette 0x30, colour */
+uint32_t vdp_rgb(int color);
+extern uint32_t vdp_over[VDP_H][VDP_W];  /* the window alone (the plane that does not scroll); 0: not there */
 
 /* ---- sound.c */
 void snd_reset(void);

@@ -14,7 +14,11 @@ typedef struct {
 
 bool video_init(void *hwnd);
 void video_resize(int w, int h);
-void video_picture(const uint32_t *px, int pitch, int w, int h);     /* 0xffRRGGBB, pitch in pixels */
+/* 0xffRRGGBB, pitch in pixels; k: how many of its pixels, each way, make one of the game's. world: the picture has
+ * pixels of a television's shape however wide it is (else it is a whole screen, 4:3). */
+void video_picture(const uint32_t *px, int pitch, int w, int h, int k, bool world);
+/* A 320 x h layer in front, as large as on the game's own screen whatever the picture shows; NULL: none. 0: clear. */
+void video_overlay(const uint32_t *px, int pitch, int h);
 void video_draw(const VideoOptions *o, bool vsync);
 bool video_save(const char *path);                                   /* what the window shows, as .ppm */
 void video_quit(void);

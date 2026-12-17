@@ -1,19 +1,23 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 /* gen_main.c - a Genesis game in a window: picture, sound, keyboard and game controllers.
  *
- * Usage: GAME.exe [ROM] [--fullscreen] [--crt 0|1|2] [--shape tv|square] [--integer] [--scale N] [--mute]
- *                 [--input LIST --shot FRAME:FILE --exit FRAME]   (the last three are for tests)
+ * Usage: GAME.exe [ROM] [--fullscreen] [--crt 0|1|2] [--shape tv|square] [--integer] [--scale N] [--size WxH] [--mute]
+ *                 [--wide 0|1] [--smooth 0|1] [--zoom STEPS]
+ *                 [--input LIST --shot FRAME:FILE --exit FRAME --poke FRAME:ADDR:WORD]   (these are for tests)
  * Without ROM: the path in GAME.rom beside the program. Settings changed by key are kept in GAME.ini there.
  *
  * Keys: arrows move, Z X C are A B C, A S D are X Y Z, Enter is Start. Alt+Enter: full screen, F8: CRT filter,
- * F9: picture shape, F10: whole multiples, P: pause. */
+ * F9: picture shape, F10: whole multiples, P: pause. F6: widescreen, F7: smooth motion, mouse wheel or Ctrl with
+ * + - 0: zoom (in games whose world is understood: scene.h). */
 #define SDL_MAIN_HANDLED
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_main.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include "genesis.h"
+#include "scene.h"
 #include "video.h"
+#include "view.h"
 
 #define NTSC_HZ (53693175.0 / (262 * 3420))
 
@@ -27,18 +31,47 @@ static void ini_path(char *p, size_t n, const char *ext) { snprintf(p, n, "%s%s%
 
 static void settings(bool save)
 {
-    char p[1200];
+    char p[1200], key[32];
     FILE *f;
-    int a, b, c;
+    int v;
     ini_path(p, sizeof p, ".ini");
     if (!(f = fopen(p, save ? "w" : "r"))) return;
-    if (save) fprintf(f, "crt=%d\ntv_shape=%d\ninteger=%d\n", opt.crt, opt.tv_shape, opt.integer);
-    else if (fscanf(f, "crt=%d tv_shape=%d integer=%d", &a, &b, &c) == 3) {
-        opt.crt = a < 0 || a >= CRT_COUNT ? 0 : a;
-        opt.tv_shape = b != 0;
-        opt.integer = c != 0;
+    if (save)
+        fprintf(f, "crt=%d\ntv_shape=%d\ninteger=%d\nwide=%d\nsmooth=%d\nzoom=%d\n", opt.crt, opt.tv_shape, opt.integer,
+                view_opt.wide, view_opt.smooth, view_opt.zoom);
+    else while (fscanf(f, " %31[^=]=%d", key, &v) == 2) {
+        if (!strcmp(key, "crt")) opt.crt = v < 0 || v >= CRT_COUNT ? 0 : v;
+        else if (!strcmp(key, "tv_shape")) opt.tv_shape = v != 0;
+        else if (!strcmp(key, "integer")) opt.integer = v != 0;
+        else if (!strcmp(key, "wide")) view_opt.wide = v != 0;
+        else if (!strcmp(key, "smooth")) view_opt.smooth = v != 0;
+        else if (!strcmp(key, "zoom")) view_opt.zoom = SDL_clamp(v, VIEW_ZOOM_IN, VIEW_ZOOM_OUT);
     }
     fclose(f);
+}
+
+static void zoom(int steps)                                 /* 0: back to the game's own size */
+{
+    view_opt.zoom = steps ? SDL_clamp(view_opt.zoom + steps, VIEW_ZOOM_IN, VIEW_ZOOM_OUT) : 0;
+    settings(true);
+}
+
+/* the world, or the game's own picture, `ahead` frames after the last one */
+static void show(double ahead, int win_w, int win_h)
+{
+    static uint32_t px[VIEW_MAX_W * VIEW_MAX_H];
+    int w, h, k, x, y;
+    bool any = false;
+    view_shape((double)win_w / win_h / (opt.tv_shape ? VIEW_PIXEL_SHAPE : 1));
+    if (!view_draw(ahead, win_h, px, VIEW_MAX_W, &w, &h, &k)) {
+        video_overlay(NULL, 0, 0);
+        video_picture(&vdp_pic[0][0], VDP_W, vdp_pic_w, vdp_pic_h, 1, false);
+        return;
+    }
+    for (y = 0; y < vdp_pic_h; y++)
+        for (x = 0; x < VDP_W; x++) any |= vdp_over[y][x] != 0;
+    video_overlay(any ? vdp_over[0] : NULL, VDP_W, vdp_pic_h);
+    video_picture(px, VIEW_MAX_W, w, h, k, true);
 }
 
 static uint16_t keyboard(void)
@@ -50,7 +83,7 @@ static uint16_t keyboard(void)
     const bool *k = SDL_GetKeyboardState(NULL);
     uint16_t b = 0;
     size_t i;
-    if (SDL_GetModState() & SDL_KMOD_ALT) return 0;
+    if (SDL_GetModState() & (SDL_KMOD_ALT | SDL_KMOD_CTRL)) return 0;
     for (i = 0; i < SDL_arraysize(map); i++) if (k[map[i].k]) b |= map[i].b;
     return b;
 }
@@ -107,7 +140,8 @@ int main(int argc, char **argv)
     const char *rom = NULL, *input = NULL, *shot = NULL;
     char path[2048];
     uint32_t shot_at = 0, exit_at = 0;
-    int scale = 3, i;
+    unsigned poke_at = 0, poke_a = 0, poke_v = 0;
+    int scale = 3, i, size_w = 0, size_h = 0;
     bool full = false, mute = false, run = true, pause = false;
     SDL_Window *win;
     SDL_AudioStream *audio = NULL;
@@ -127,8 +161,13 @@ int main(int argc, char **argv)
         else if (!strcmp(a, "--crt")) { opt.crt = SDL_clamp(atoi(v), 0, CRT_COUNT - 1); i++; }
         else if (!strcmp(a, "--shape")) { opt.tv_shape = strcmp(v, "square") != 0; i++; }
         else if (!strcmp(a, "--scale")) { scale = SDL_clamp(atoi(v), 1, 12); i++; }
+        else if (!strcmp(a, "--wide")) { view_opt.wide = atoi(v) != 0; i++; }
+        else if (!strcmp(a, "--smooth")) { view_opt.smooth = atoi(v) != 0; i++; }
+        else if (!strcmp(a, "--zoom")) { view_opt.zoom = SDL_clamp(atoi(v), VIEW_ZOOM_IN, VIEW_ZOOM_OUT); i++; }
+        else if (!strcmp(a, "--size")) { if (sscanf(v, "%dx%d", &size_w, &size_h) != 2) return fail("--size WxH"); i++; }
         else if (!strcmp(a, "--input")) { input = v; i++; }
         else if (!strcmp(a, "--exit")) { exit_at = (uint32_t)atoi(v); i++; }
+        else if (!strcmp(a, "--poke")) { if (sscanf(v, "%u:%x:%x", &poke_at, &poke_a, &poke_v) != 3) return fail("--poke FRAME:ADDR:WORD"); i++; }
         else if (!strcmp(a, "--shot")) { shot_at = (uint32_t)atoi(v); shot = strchr(v, ':'); if (shot) shot++; i++; }
         else return fail("unknown option");
     }
@@ -145,8 +184,10 @@ int main(int argc, char **argv)
     if (!(data = SDL_LoadFile(rom, &size))) return fail("The cartridge image cannot be read.");
     if (!gen_init(data, size)) return fail("This is not the cartridge the program was made from.");
     SDL_free(data);
+    view_init();
+    if (!size_w) { size_h = 224 * scale; size_w = view_opt.wide && scene_exists ? size_h * 16 / 9 : opt.tv_shape ? size_h * 4 / 3 : 320 * scale; }
     if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO | SDL_INIT_GAMEPAD)) return fail(SDL_GetError());
-    win = SDL_CreateWindow(game_title, opt.tv_shape ? 224 * scale * 4 / 3 : 320 * scale, 224 * scale,
+    win = SDL_CreateWindow(game_title, size_w, size_h,
                            SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY | (full ? SDL_WINDOW_FULLSCREEN : 0));
     if (!win) return fail(SDL_GetError());
     if (!video_init(SDL_GetPointerProperty(SDL_GetWindowProperties(win), SDL_PROP_WINDOW_WIN32_HWND_POINTER, NULL)))
@@ -168,8 +209,17 @@ int main(int argc, char **argv)
             } else if (e.type == SDL_EVENT_GAMEPAD_REMOVED) {
                 for (i = 0; i < 2; i++)
                     if (pads[i] && SDL_GetGamepadID(pads[i]) == e.gdevice.which) { SDL_CloseGamepad(pads[i]); pads[i] = NULL; }
+            } else if (e.type == SDL_EVENT_MOUSE_WHEEL) {
+                if (e.wheel.y != 0) zoom(e.wheel.y > 0 ? -1 : 1);
+            } else if (e.type == SDL_EVENT_KEY_DOWN && (e.key.mod & SDL_KMOD_CTRL)) {
+                SDL_Keycode c = e.key.key;
+                if (c == SDLK_PLUS || c == SDLK_EQUALS || c == SDLK_KP_PLUS) zoom(-1);
+                else if (c == SDLK_MINUS || c == SDLK_KP_MINUS) zoom(1);
+                else if (c == SDLK_0 || c == SDLK_KP_0) zoom(0);
             } else if (e.type == SDL_EVENT_KEY_DOWN && !e.key.repeat) {
                 if (e.key.key == SDLK_RETURN && (e.key.mod & SDL_KMOD_ALT)) { full = !full; SDL_SetWindowFullscreen(win, full); }
+                else if (e.key.key == SDLK_F6) { view_opt.wide = !view_opt.wide; settings(true); }
+                else if (e.key.key == SDLK_F7) { view_opt.smooth = !view_opt.smooth; settings(true); }
                 else if (e.key.key == SDLK_F8) { opt.crt = (opt.crt + 1) % CRT_COUNT; settings(true); }
                 else if (e.key.key == SDLK_F9) { opt.tv_shape = !opt.tv_shape; settings(true); }
                 else if (e.key.key == SDLK_F10) { opt.integer = !opt.integer; settings(true); }
@@ -185,11 +235,14 @@ int main(int argc, char **argv)
             owed -= 1;
             gen_pad[0] = input ? script(input, gen_frame_no) : (uint16_t)(keyboard() | controller(pads[0]));
             gen_pad[1] = controller(pads[1]);
+            if (poke_a && gen_frame_no == poke_at) WW(poke_a, poke_v);
             gen_frame();
             while ((i = gen_audio(s, 2048)) > 0)
                 if (audio && SDL_GetAudioStreamQueued(audio) < GEN_FM_RATE * 4 / 8) SDL_PutAudioStreamData(audio, s, i * 4);
             if (shot && gen_frame_no == shot_at) {
-                video_picture(&vdp_pic[0][0], VDP_W, vdp_pic_w, vdp_pic_h);
+                SDL_GetWindowSizeInPixels(win, &w, &h);
+                video_resize(w, h);
+                show(0.5, w, h);
                 video_draw(&opt, false);
                 video_save(shot);
             }
@@ -198,7 +251,7 @@ int main(int argc, char **argv)
         if (pause) owed = 0;
         SDL_GetWindowSizeInPixels(win, &w, &h);
         video_resize(w, h);
-        video_picture(&vdp_pic[0][0], VDP_W, vdp_pic_w, vdp_pic_h);
+        if (w > 0 && h > 0) show(pause ? 1 : owed, w, h);
         video_draw(&opt, true);
         if (SDL_GetWindowFlags(win) & (SDL_WINDOW_MINIMIZED | SDL_WINDOW_OCCLUDED)) SDL_Delay(5);
     }
