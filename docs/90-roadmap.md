@@ -25,6 +25,7 @@ motion work in Urban Strike (docs/10-scene.md), not yet in the others. Phases 3 
 - **Frame interpolation.** Camera, vehicles and shots move between game frames at the screen's refresh rate; game speed and logic stay unchanged. Adds up to one game frame of delay. Objects that appear or jump are not blended.
 - **CRT scanlines.** A GPU shader with linear-light scanlines, optional mask, glow and curvature, with presets. It stays even at any window size.
 - **Multi-step zoom, as in Syndicate Plus.** Mouse wheel and Ctrl +/-/0, steps of about 12%, level remembered. It centres on the helicopter or mech; the status display keeps its size.
+- **Controls that can be changed, for each game.** Keyboard and controller, with defaults named by what the button does in that game (from its own options and its reading of the pad: only Urban Strike reads X, Y, Z). Done for the four Genesis builds (`src/host/input.c`); the DOS games get their own tables.
 - Widescreen, zoom and interpolation share one scene layer that records map, sprites and camera separately, so phases 2 and 3 build it in from the start.
 
 ## Main risks

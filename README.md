@@ -20,9 +20,10 @@ your own computer.
 
 | Key | |
 |---|---|
-| Arrows; Z, X, C; A, S, D; Enter | direction pad; A, B, C; X, Y, Z; Start (or a game controller) |
+| Arrows; Z, X, C; A, S, D; Enter | direction pad; A, B, C; X, Y, Z; Start (defaults, can be changed) |
+| Game controller | direction pad or left stick; X, A, B are A, B, C; LB, Y, RB are X, Y, Z; Menu is Start (can be changed) |
 | Alt+Enter, P | full screen, pause |
-| F1 | panel with all settings and keys (arrows or mouse; the game waits meanwhile) |
+| F1, or View on a controller | panel: settings, and on its second page (Tab) the keys and buttons, set for each game separately; the game waits meanwhile |
 | F6, F7 | widescreen; smooth motion between the game's ticks (Urban Strike so far) |
 | mouse wheel, Ctrl with + - 0 | zoom (Urban Strike so far) |
 | F8 | CRT filter: off, scanlines, full tube |

@@ -137,7 +137,7 @@ def build_genesis(game, rom, headless):
             f.write('const unsigned char font_data[] = {%s};\n' % ','.join(map(str, data)))
     jobs.append((font, os.path.join(B, 'obj', 'host', 'font.o'), ['-O1']))
     inc.append('-I' + os.path.join(TP, 'stb'))
-    for s in ('video', 'note', 'gen_main'):
+    for s in ('video', 'note', 'input', 'gen_main'):
         jobs.append((os.path.join(ROOT, 'src', 'host', s + '.c'), os.path.join(B, 'obj', 'host', s + '.o'), ['-O2'] + WARN + inc))
     objs = compile_all(jobs)
     out = os.path.join(B, 'bin')

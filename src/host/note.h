@@ -7,19 +7,22 @@
 /* Shows a line of text for some seconds; 0: until the next one. NULL takes it away. */
 void note_show(const char *text, double seconds);
 
-enum { NOTE_SWITCH, NOTE_CHOICE, NOTE_KEYS };
+enum { NOTE_SWITCH, NOTE_CHOICE, NOTE_BIND, NOTE_DO };
 typedef struct {
-    const char *keys;        /* the caps, separated by blanks */
+    const char *keys;        /* the caps, separated by blanks (a no-break blank inside one); NULL: none */
     const char *label;
     const char *value;       /* NOTE_CHOICE: the present one */
     int kind;
     bool on;                 /* NOTE_SWITCH */
     bool dead;               /* not in this game */
+    const char *pad;         /* NOTE_BIND: the controller's cap */
+    bool wait;               /* NOTE_BIND: a new one is awaited */
 } NoteRow;
-/* The panel: rows with a value first, the keys of the game after them. row: the chosen one. hint: up to two lines about it. */
-void note_panel(const char *title, const NoteRow *rows, int count, int row, const char *hint);
+/* The panel, with page 0 or 1 of two. row: the chosen one. hint: up to two lines about it. */
+void note_panel(const char *title, int page, const NoteRow *rows, int count, int row, const char *hint);
 void note_panel_close(void);
-int note_row_at(float x, float y);               /* the row with a value at this window pixel, else -1 */
+int note_row_at(float x, float y);               /* the row at this window pixel, else -1 */
+int note_page_at(float x, float y);              /* the page whose tab is there, else -1 */
 
 void note_update(double now, int window_w, int window_h);   /* before every picture: draws what is new, ends an old message */
 #endif

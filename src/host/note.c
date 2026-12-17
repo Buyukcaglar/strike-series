@@ -29,8 +29,9 @@ static stbtt_fontinfo font;
 static char text[256], title[64], hint[256];
 static double left, end;
 static bool fresh, shown, open;
-static int drawn_w, drawn_h, rows, row;
-static struct { char keys[48], label[48], value[48]; int kind; bool on, dead; float y0, y1; } list[ROWS];
+static int drawn_w, drawn_h, rows, row, page;
+static float tab_x[3], tab_y0, tab_y1;
+static struct { char keys[48], label[48], value[48], pad[48]; int kind; bool on, dead, wait; float y0, y1; } list[ROWS];
 static float panel_x0, panel_x1;
 
 /* ---- drawing: colours are 0xAARRGGBB, not multiplied by their alpha */
@@ -96,7 +97,7 @@ static float words(const char *s, float x, float y, float size, uint32_t c)
 
 static void caps(const char *keys, float x, float y, float u, bool dead)
 {
-    char one[24];
+    char one[48];
     while (*keys) {
         size_t n = strcspn(keys, " ");
         float w, size = u * 0.72f;
@@ -131,7 +132,7 @@ static void draw_line(int window_h)
 
 static void draw_panel(int window_w, int window_h)
 {
-    float units = 2.9f + 1.5f * 2 + ROW_H * (float)rows + 3.0f + 1.5f, u, m, x, r, y, x1;
+    float units = 2.9f + 1.5f + ROW_H * (float)rows + 3.0f + 1.5f, u, m, x, r, y, x1;
     int i;
     u = fminf((float)window_h * 0.95f / (units + 0.8f), (float)window_w * 0.95f / (PANEL_W + 0.8f));
     u = fminf(fminf(u, (float)window_h / 30), VIDEO_NOTE / (units + 0.8f));
@@ -147,17 +148,33 @@ static void draw_panel(int window_w, int window_h)
     y = m + u * 1.6f;
     box(x, y - u * 0.6f, x + u * 0.2f, y + u * 0.6f, u * 0.1f, GOLD, 0xfff07f2eu, 1);
     words(title, x + u * 0.7f, y, u * 1.35f, INK);
-    words("Paused", r - words("Paused", 0, 0, u * 0.8f, 0), y, u * 0.8f, GOLD);
+    {                                            /* the tabs */
+        static const char *const tab[2] = {"Settings", "Controls"};
+        float w0 = words(tab[0], 0, 0, u * 0.85f, 0) + u * 1.2f, w1 = words(tab[1], 0, 0, u * 0.85f, 0) + u * 1.2f;
+        tab_x[0] = r - w0 - w1;
+        tab_x[1] = r - w1;
+        tab_x[2] = r;
+        tab_y0 = y - u * 0.8f;
+        tab_y1 = y + u * 0.8f;
+        box(tab_x[0] - u * 0.12f, tab_y0 - u * 0.12f, r + u * 0.12f, tab_y1 + u * 0.12f, u * 0.5f, 0xff0c1117u, 0xff0c1117u, 1);
+        box(tab_x[page], tab_y0, tab_x[page + 1], tab_y1, u * 0.4f, 0xffffc264u, 0xfff5993au, 1);
+        for (i = 0; i < 2; i++) words(tab[i], tab_x[i] + u * 0.6f, y, u * 0.85f, i == page ? 0xff1a1206u : DIM);
+    }
     y = m + u * 2.9f;
     for (i = 0; i < rows; i++) {
-        bool keys = list[i].kind == NOTE_KEYS;
         uint32_t ink = list[i].dead ? DIM : INK;
-        float c, w;
-        if (i == 0 || (keys && list[i - 1].kind != NOTE_KEYS)) {
-            const char *head = keys ? "CONTROLS" : "SETTINGS";
-            c = y + u * 0.85f;
-            w = words(head, x, c, u * 0.68f, GOLD);
-            box(x + w + u * 0.5f, c - 0.5f, r, c + 0.5f, 0, 0xff34404du, 0xff34404du, 1);
+        float c;
+        if (i == 0) {
+            c = y + u * 0.6f;
+            if (page) {
+                words("ACTION", x, c, u * 0.68f, GOLD);
+                words("KEYBOARD", x + u * 10.0f, c, u * 0.68f, GOLD);
+                words("CONTROLLER", x + u * 16.2f, c, u * 0.68f, GOLD);
+            } else {
+                words("KEY", x, c, u * 0.68f, GOLD);
+                words("SETTING", x + u * 6.6f, c, u * 0.68f, GOLD);
+            }
+            box(x, c + u * 0.6f, r, c + u * 0.6f + 1, 0, 0xff34404du, 0xff34404du, 1);
             y += u * 1.5f;
         }
         list[i].y0 = y;
@@ -167,8 +184,19 @@ static void draw_panel(int window_w, int window_h)
             box(panel_x0, y + 1, x1, y + u * ROW_H - 1, u * 0.35f, 0x38ffb84du, 0x22ffb84du, 1);
             box(panel_x0, y + u * 0.35f, panel_x0 + u * 0.14f, y + u * (ROW_H - 0.35f), u * 0.07f, GOLD, GOLD, 1);
         }
-        caps(list[i].keys, x, c, u, list[i].dead);
-        words(list[i].label, x + u * 8.0f, c, u * 0.95f, ink);
+        if (page) {
+            words(list[i].label, x, c, u * 0.95f, ink);
+            if (list[i].kind == NOTE_BIND) {
+                if (list[i].wait) words("Press a key or a button\xe2\x80\xa6", x + u * 10.0f, c, u * 0.9f, GOLD);
+                else {
+                    caps(list[i].keys, x + u * 10.0f, c, u, false);
+                    caps(list[i].pad, x + u * 16.2f, c, u, false);
+                }
+            }
+        } else {
+            caps(list[i].keys, x, c, u, list[i].dead);
+            words(list[i].label, x + u * 6.6f, c, u * 0.95f, ink);
+        }
         if (list[i].dead) words("not in this game yet", r - words("not in this game yet", 0, 0, u * 0.8f, 0), c, u * 0.8f, DIM);
         else if (list[i].kind == NOTE_SWITCH) {
             bool on = list[i].on;
@@ -198,7 +226,8 @@ static void draw_panel(int window_w, int window_h)
         if (b) words(b, x, c + u * 1.1f, u * 0.82f, INK);
         y += u * 3.0f;
         box(x, y - 0.5f, r, y + 0.5f, 0, 0xff34404du, 0xff34404du, 1);
-        words("\xe2\x86\x91 \xe2\x86\x93  choose     \xe2\x86\x90 \xe2\x86\x92  change     Click works too", x, y + u * 0.72f, u * 0.74f, DIM);
+        words(page ? "\xe2\x86\x91 \xe2\x86\x93  choose     Enter  set anew     Tab  Settings"
+                   : "\xe2\x86\x91 \xe2\x86\x93  choose     \xe2\x86\x90 \xe2\x86\x92  change     Tab  Controls", x, y + u * 0.72f, u * 0.74f, DIM);
         words("F1  close", r - words("F1  close", 0, 0, u * 0.74f, 0), y + u * 0.72f, u * 0.74f, DIM);
     }
 }
@@ -213,14 +242,16 @@ void note_show(const char *t, double seconds)
     fresh = true;
 }
 
-void note_panel(const char *t, const NoteRow *l, int count, int chosen, const char *about)
+void note_panel(const char *t, int which, const NoteRow *l, int count, int chosen, const char *about)
 {
     int i;
     snprintf(title, sizeof title, "%s", t);
     snprintf(hint, sizeof hint, "%s", about);
     rows = count < ROWS ? count : ROWS;
     for (i = 0; i < rows; i++) {
-        snprintf(list[i].keys, sizeof list[i].keys, "%s", l[i].keys);
+        snprintf(list[i].keys, sizeof list[i].keys, "%s", l[i].keys ? l[i].keys : "");
+        snprintf(list[i].pad, sizeof list[i].pad, "%s", l[i].pad ? l[i].pad : "");
+        list[i].wait = l[i].wait;
         snprintf(list[i].label, sizeof list[i].label, "%s", l[i].label);
         snprintf(list[i].value, sizeof list[i].value, "%s", l[i].value ? l[i].value : "");
         list[i].kind = l[i].kind;
@@ -229,6 +260,7 @@ void note_panel(const char *t, const NoteRow *l, int count, int chosen, const ch
         list[i].y0 = list[i].y1 = -1;
     }
     row = chosen;
+    page = which;
     open = fresh = true;
     text[0] = 0;
 }
@@ -241,8 +273,16 @@ int note_row_at(float x, float y)
     x -= (float)VIDEO_NOTE_AT(drawn_h);
     y -= (float)VIDEO_NOTE_AT(drawn_h);
     if (open && x >= panel_x0 && x < panel_x1)
-        for (i = 0; i < rows; i++) if (list[i].kind != NOTE_KEYS && y >= list[i].y0 && y < list[i].y1) return i;
+        for (i = 0; i < rows; i++) if (y >= list[i].y0 && y < list[i].y1) return i;
     return -1;
+}
+
+int note_page_at(float x, float y)
+{
+    x -= (float)VIDEO_NOTE_AT(drawn_h);
+    y -= (float)VIDEO_NOTE_AT(drawn_h);
+    if (!open || y < tab_y0 || y >= tab_y1 || x < tab_x[0] || x >= tab_x[2]) return -1;
+    return x >= tab_x[1];
 }
 
 void note_update(double now, int window_w, int window_h)
