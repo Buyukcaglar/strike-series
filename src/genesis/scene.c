@@ -37,12 +37,14 @@ bool scene_take(Scene *s, int cx, int cy, int w, int h)
     scene_colors(s);
     for (y = cy; y < cy + h;) {
         int vy = clamp(y / SCENE_GRID * SCENE_GRID, 0, (s->at.world_h - SCENE_VIEW) & ~7), y1 = vy + SCENE_VIEW;
+        if (vy < ((s->at.world_h - SCENE_VIEW) & ~7)) y1 -= s->at.less;
         if (y1 > cy + h) y1 = cy + h;
         if (y1 <= y) return false;
         for (x = cx; x < cx + w;) {
             int vx = clamp(x / SCENE_GRID * SCENE_GRID, 0, (s->at.world_w - SCENE_VIEW) & ~7), x1 = vx + SCENE_VIEW;
             SceneView *v = &s->v[s->views];
             bool ok;
+            if (vx < ((s->at.world_w - SCENE_VIEW) & ~7)) x1 -= s->at.less;
             if (x1 > cx + w) x1 = cx + w;
             if (x1 <= x || s->views == SCENE_VIEWS) return false;
             v->x = vx; v->y = vy;

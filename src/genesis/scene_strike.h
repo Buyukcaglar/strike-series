@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-/* scene_strike.h - the world of Urban Strike and Jungle Strike, which are made with the same engine; included by
- * scene_GAME.c after its addresses.
+/* scene_strike.h - the world of the three Strike games, which are made with the same engine; included by scene_GAME.c
+ * after its addresses.
  *
  * The game keeps 512x512 pixels of map in the two planes, for a region that follows the camera, and a list of objects.
  * Every tick its main loop moves the objects, then the camera, then builds the sprite list.
@@ -11,6 +11,10 @@ const bool scene_exists = true;
 
 bool scene_busy(void) { return RL(VBLANK) == FLYING && (vdp_reg[1] & 0x40); }
 
+/* where plane A stands against plane B: not 0 only in Desert Strike, where a ship sails */
+static int apart_x(void) { return APART && RW(APART) ? (int16_t)RW(APART_BY) : 0; }
+static int apart_y(void) { return APART && RW(APART) ? (int16_t)RW(APART_BY + 2) : 0; }
+
 bool scene_now(SceneWhere *w)
 {
     uint32_t pc = M.pc & 0xffffffu, o;
@@ -19,10 +23,11 @@ bool scene_now(SceneWhere *w)
     w->cam_y = (int16_t)RW(PLANE_B + 72);
     w->world_w = (int)RW(PLANE_B + 46) + 512;
     w->world_h = (int)RW(PLANE_B + 44) + 512;
+    w->less = apart_x() || apart_y() ? 8 : 0;
     w->focus_x = w->cam_x + 160;
     w->focus_y = w->cam_y + 112;
     if ((o = RL(PLAYER))) {
-        uint32_t pos = RL(o + 34);
+        uint32_t pos = RL(o + OBJECT_POS);
         w->focus_x = (int16_t)RW(pos);
         w->focus_y = (int16_t)RW(pos + 4) - (int16_t)RW(pos + 8);
     }
@@ -31,11 +36,32 @@ bool scene_now(SceneWhere *w)
 
 static void pixels(const SceneView *v, uint8_t *map)
 {
-    int cx, cy, r, i;
+    int cx, cy, r, i, dx = apart_x(), dy = apart_y();
+    const uint8_t *plane_a = vdp_vram + ((vdp_reg[2] & 0x38) << 10), *plane_b = vdp_vram + ((vdp_reg[4] & 7) << 13);
+    if (dx || dy) {
+        static uint8_t a[SCENE_VIEW], b[SCENE_VIEW];
+        for (r = 0; r < SCENE_VIEW; r++) {
+            uint8_t bg = vdp_reg[7] & 63, *o = map + r * SCENE_VIEW;
+            int ax = v->x + dx, ay = v->y + dy + r, by = v->y + r;
+            uint8_t line[SCENE_VIEW + 8];
+            for (cx = 0; cx <= SCENE_VIEW / 8; cx++)
+                vdp_tile(line + cx * 8, be16(plane_a + ((ay >> 3 & 63) * 64 + (((ax >> 3) + cx) & 63)) * 2), (uint32_t)ay & 7);
+            memcpy(a, line + (ax & 7), SCENE_VIEW);
+            for (cx = 0; cx < SCENE_VIEW / 8; cx++)
+                vdp_tile(b + cx * 8, be16(plane_b + ((by >> 3 & 63) * 64 + ((v->x / 8 + cx) & 63)) * 2), (uint32_t)by & 7);
+            for (i = 0; i < SCENE_VIEW; i++) {
+                uint8_t p = a[i], q = b[i], c = bg, hi = 0;
+                if (q & 15) { c = q & 63; hi = q & 0x80; }
+                if (p & 15) { if ((p & 0x80) || !hi) c = p & 63; hi |= p & 0x80; }
+                o[i] = c | hi;
+            }
+        }
+        return;
+    }
     for (cy = 0; cy < 64; cy++)
         for (cx = 0; cx < 64; cx++) {
             uint32_t at = (uint32_t)(((cy + v->y / 8) & 63) * 64 + ((cx + v->x / 8) & 63)) * 2;
-            uint32_t a = be16(vdp_vram + 0xc000 + at), b = be16(vdp_vram + 0xe000 + at);
+            uint32_t a = be16(plane_a + at), b = be16(plane_b + at);
             uint8_t bg = vdp_reg[7] & 63;
             for (r = 0; r < 8; r++) {
                 uint8_t ta[8], tb[8], *o = map + (cy * 8 + r) * SCENE_VIEW + cx * 8;
@@ -76,12 +102,13 @@ static void sprite(SceneView *v, uint32_t sy, uint32_t size, uint32_t at, uint32
 
 static bool region(uint32_t plane, const SceneView *v)
 {
+    int x = v->x + (plane == PLANE_A ? apart_x() : 0), y = v->y + (plane == PLANE_A ? apart_y() : 0);
     M.a[1] = plane;
-    M.d[2] = (uint32_t)v->x;
-    M.d[3] = (uint32_t)v->y;
+    M.d[2] = (uint32_t)x;
+    M.d[3] = (uint32_t)y;
     if (!gen_call(SET_REGION)) return false;
-    WW(plane + 72, (uint32_t)v->y);
-    WW(plane + 74, (uint32_t)v->x);
+    WW(plane + 72, (uint32_t)y);
+    WW(plane + 74, (uint32_t)x);
     M.a[1] = plane;
     return gen_call(plane == PLANE_B ? MAP_B : MAP_A);
 }
@@ -89,9 +116,9 @@ static bool region(uint32_t plane, const SceneView *v)
 /* stands for what plane A shows in this region: the buildings there and their states */
 static uint32_t buildings(void)
 {
-    uint32_t o, h = RL(LEVEL) ^ RL(SETS_LOADED) * 31, n = 0;
+    uint32_t o, h = RL(LEVEL) ^ RL(SETS_LOADED) * 31 ^ (uint32_t)(apart_x() * 8191 + apart_y()) * 65537, n = 0;
     for (o = RL(BUILDINGS); o && n < 1000; o = RL(o), n++)
-        h = ((((h ^ o) * 16777619u) ^ RL(o + 8)) * 16777619u ^ RW(o + 22) << 16 ^ RW(o + 24)) * 16777619u;
+        h = ((((h ^ o) * 16777619u) ^ RL(o + 8)) * 16777619u ^ BUILDING_STATE(o)) * 16777619u;
     return h;
 }
 
@@ -107,8 +134,10 @@ static bool draw_map(const SceneView *v, SceneMap *m)
 {
     if (!gen_call(LOAD_SETS)) return false;
     WW(DRAW_A_ALL, 1);
-    M.a[1] = PLANE_A + 16;
-    if (!gen_call(DRAW_A) || !gen_call(DRAW_B)) return false;
+    M.a[1] = PLANE_A + 16;                               /* the tiles to draw: the whole region */
+    if (!gen_call(DRAW_A)) return false;
+    M.a[1] = PLANE_B + 16;
+    if (!gen_call(DRAW_B)) return false;
     pixels(v, m->pix);
     heights(m->extra, false);
     return true;
@@ -119,7 +148,7 @@ bool scene_view(SceneView *v)
     uint32_t o, guard = 0;
     SceneMap *m;
     bool found;
-    WL(MESSAGE, 0xfe17b800);                             /* objects must not hide below a message */
+    if (MESSAGE) WL(MESSAGE, 0xfe17b800);                /* objects must not hide below a message */
     if (!region(PLANE_B, v) || !region(PLANE_A, v)) return false;
     m = scene_map(v->x, v->y, buildings(), &found);
     v->map = m->pix;
@@ -127,12 +156,12 @@ bool scene_view(SceneView *v)
     else if (!draw_map(v, m)) { m->used = 0; return false; }
     v->sprites = 0;
     for (o = RL(OBJECTS); o && guard < 500; o = RL(o), guard++) {
-        uint32_t pos = RL(o + 34), k, parts = RW(o + 76) + 1, n, e;
+        uint32_t pos = RL(o + OBJECT_POS), k, parts = RW(o + OBJECT_POS + 42) + 1, n, e;
         int x = (int16_t)RW(pos), y = (int16_t)RW(pos + 4) - (int16_t)RW(pos + 8);
-        bool shown = RW(o + 32) & 0x400;
+        bool shown = RW(o + OBJECT_POS - 2) & 0x400;
         if (x < v->x0 - 128 || x > v->x1 + 128 || y < v->y0 - 128 || y > v->y1 + 128) continue;
         for (k = 0; k < parts && k < 16; k++) {
-            uint32_t p = RL(o + 78 + k * 4);
+            uint32_t p = RL(o + OBJECT_POS + 44 + k * 4);
             if (!shown) WW(p + 4, 0xffff);               /* its image was not loaded */
             WB(p + 34, RB(p + 34) & ~8u);                /* its animation moved on this tick already */
         }
@@ -146,7 +175,7 @@ bool scene_view(SceneView *v)
         if (!gen_call(OBJECT_SPRITES)) return false;
         n = RW(SPRITE_COUNT) - 1;
         for (k = 0, e = 0; k < parts; k++) {             /* +28 of a part: its place on the screen */
-            uint32_t p = RL(o + 78 + k * 4), image = RL(p), m = RW(image + 18) + 1, i;
+            uint32_t p = RL(o + OBJECT_POS + 44 + k * 4), image = RL(p), m = RW(image + 18) + 1, i;
             int px = v->x + (int16_t)RW(p + 28), py = v->y + (int16_t)RW(p + 30);
             if (PARTS_ONLY) {                            /* the vertical blank makes the sprites from the part */
                 uint32_t at = RL(p + 46) + RW(image + 22), before = RB(p + 34) & 0x40 ? RW(p + 26) : 0;

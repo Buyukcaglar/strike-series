@@ -24,8 +24,8 @@ your own computer.
 | Game controller | direction pad or left stick; X, A, B are A, B, C; LB, Y, RB are X, Y, Z; Menu is Start (can be changed) |
 | Alt+Enter, P | full screen, pause |
 | F1, or View on a controller | panel: settings, and on its second page (Tab) the keys and buttons, set for each game separately; the game waits meanwhile |
-| F6, F7 | widescreen; smooth motion between the game's ticks (Urban Strike so far) |
-| mouse wheel, Ctrl with + - 0 | zoom (Urban Strike so far) |
+| F6, F7 | widescreen; smooth motion between the game's ticks (the Strike games; BattleTech not yet) |
+| mouse wheel, Ctrl with + - 0 | zoom (the Strike games; BattleTech not yet) |
 | F8 | CRT filter: off, scanlines, full tube |
 | F9, F10 | television or square pixel shape; integer scaling |
 

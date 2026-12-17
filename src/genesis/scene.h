@@ -35,6 +35,7 @@ typedef struct SceneWhere {
     int cam_x, cam_y;                    /* the game's camera: the top left corner of its own 320x224 picture */
     int world_w, world_h;
     int focus_x, focus_y;                /* the player */
+    int less;                            /* so many of a view's last pixels (right, bottom) are not drawn */
 } SceneWhere;
 
 typedef struct Scene {

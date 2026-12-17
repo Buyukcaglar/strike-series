@@ -14,9 +14,14 @@ The views lie on a grid of 256 pixels. Their maps are kept until something in th
 40 pixels in a tick, or was not there, is shown at its new place at once. The helicopter keeps its place in the picture
 at every zoom. Messages (the hardware's window plane) are a layer of their own and keep their size.
 
-## Urban Strike
-The routines and variables are named in `scene_urban.c`. They were found with `tools/m68k/lst.py urban` (a listing with
+## The Strike games
+All three are made with the same engine; `scene_strike.h` is the common code, `scene_GAME.c` names each game's routines
+and variables. They were found with `tools/m68k/lst.py GAME` (a listing with
 callers) and the headless program's `--trace FROM:TO:FILE` (calls and video transfers).
+
+- Jungle and Desert make the hardware's sprites from each object's parts during the vertical blank; Urban has a list.
+- Desert's objects keep their position six bytes further on, its planes lie at each other's addresses, and while the
+  frigate sails plane A (the ship) moves against plane B (the sea).
 
 What it does not do: the game itself is not changed, so shots still end 64 pixels beyond the original screen's edge and
 enemies act as they always did. Zoomed out far, one can see both.
@@ -28,4 +33,6 @@ enemies act as they always did. Zoomed out far, one can see both.
   a building collapses; the cause was not looked into).
 - `--steps FRAME:DIR` writes the view at eighths between two ticks and measures the time.
 - `--hash N` with and without `--steps` or `--wide` must print the same.
-- Only the first mission has been tried.
+- Jungle Strike (Genesis), 2,800 frames of the first mission: 1,154 pictures, all equal but for animation steps.
+  Desert Strike (Genesis), 4,000 frames: 2,951 pictures, the same.
+- Only the first mission of each has been tried.

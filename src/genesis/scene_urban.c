@@ -21,6 +21,10 @@ enum {
 };
 
 #define PARTS_ONLY 0                     /* 1: the objects' parts hold their sprites, there is no list */
+#define OBJECT_POS 34                     /* where an object keeps its position; the rest follows it */
+#define BUILDING_STATE(o) (RW((o) + 22) << 16 ^ RW((o) + 24))
+#define APART 0
+#define APART_BY 0
 
 /* JOYSTICK starts as 6 BUTTON instead of 3: set when the main menu first waits for a button, and at the first menu after
  * a demonstration (bit 0 of 0xff1056), which sets the options up anew and is played with 3 buttons. */

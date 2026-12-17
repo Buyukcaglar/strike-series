@@ -21,6 +21,10 @@ enum {
 };
 
 #define PARTS_ONLY 1                     /* 1: the objects' parts hold their sprites, there is no list */
+#define OBJECT_POS 34                     /* where an object keeps its position; the rest follows it */
+#define BUILDING_STATE(o) (RW((o) + 22) << 16 ^ RW((o) + 24))
+#define APART 0
+#define APART_BY 0
 
 void scene_frame(void) {}
 
