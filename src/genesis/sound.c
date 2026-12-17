@@ -81,7 +81,7 @@ static void ym_clock(void)
             static double dc[2];         /* the console's output capacitors take the constant part away (5 Hz) */
             int c;
             for (c = 0; c < 2; c++) {
-                double v = acc[c] * 11 + p;
+                double v = (acc[c] * 11 + p) * 0.75;
                 dc[c] += (v - dc[c]) * 0.0006;
                 out[out_w % OUT_MAX][c] = clip((int)(v - dc[c]));
             }

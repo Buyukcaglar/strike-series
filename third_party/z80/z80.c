@@ -1453,7 +1453,9 @@ void exec_opcode_cb(z80* const z, uint8_t opcode) {
     z->cyc += 7;
   }
 
-  if (reg == &hl) {
+  // Strike Series: BIT only tests. Writing the value back harmed the YM2612, whose
+  // status port is its address port when written.
+  if (reg == &hl && x_ != 1) {
     wb(z, get_hl(z), hl);
   }
 }

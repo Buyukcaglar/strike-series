@@ -128,14 +128,23 @@ def build_genesis(game, rom, headless):
         open(name, 'w').write(text)
     inc = inc + ['-I' + os.path.join(ROOT, 'src', 'host'), '-I' + os.path.join(sdl[-1], 'include')]
     jobs.append((name, os.path.join(o, 'name.o'), ['-O1']))
-    for s in ('video', 'gen_main'):
+    font = os.path.join(B, 'obj', 'host', 'font.c')
+    if not os.path.exists(font):
+        os.makedirs(os.path.dirname(font), exist_ok=True)
+        with open(os.path.join(TP, 'fonts', 'SourceSans3-Semibold.ttf'), 'rb') as f:
+            data = f.read()
+        with open(font, 'w') as f:
+            f.write('const unsigned char font_data[] = {%s};\n' % ','.join(map(str, data)))
+    jobs.append((font, os.path.join(B, 'obj', 'host', 'font.o'), ['-O1']))
+    inc.append('-I' + os.path.join(TP, 'stb'))
+    for s in ('video', 'note', 'gen_main'):
         jobs.append((os.path.join(ROOT, 'src', 'host', s + '.c'), os.path.join(B, 'obj', 'host', s + '.o'), ['-O2'] + WARN + inc))
     objs = compile_all(jobs)
     out = os.path.join(B, 'bin')
     os.makedirs(out, exist_ok=True)
     exe = os.path.join(out, game + '.exe')
     run([tool('clang'), '-mwindows', '-o', exe] + objs + ['-L' + os.path.join(sdl[-1], 'lib'), '-lSDL3', '-ld3d11',
-                                                          '-ldxgi', '-ld3dcompiler_47', '-luuid', '-static-libgcc'])
+                                                          '-ldxgi', '-ld3dcompiler_47', '-luuid', '-lbcrypt', '-static-libgcc'])
     shutil.copy2(os.path.join(sdl[-1], 'bin', 'SDL3.dll'), out)
     with open(os.path.join(out, game + '.rom'), 'w', encoding='utf-8') as f:
         f.write(os.path.abspath(rom) + '\n')

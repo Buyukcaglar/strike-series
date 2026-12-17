@@ -19,8 +19,8 @@
 #define PIXEL_SHAPE ((4.0f / 3.0f) / (320.0f / 224.0f))
 
 static const char shader[] =
-"cbuffer C : register(b0) { float2 src; float2 tex; float2 dst; float2 org; float crt; float k; float over; float lines; };\n"
-"Texture2D T : register(t0); Texture2D O : register(t1); SamplerState L : register(s0);\n"
+"cbuffer C : register(b0) { float2 src; float2 tex; float2 dst; float2 org; float crt; float k; float over; float lines; float4 note; };\n"
+"Texture2D T : register(t0); Texture2D O : register(t1); Texture2D N : register(t2); SamplerState L : register(s0);\n"
 "float4 vs(uint i : SV_VertexID) : SV_Position { return float4(i == 1 ? 3 : -1, i == 2 ? -3 : 1, 0, 1); }\n"
 "float3 lin(float3 c) { return c * c * (0.3 * c + 0.7); }\n"
 "float3 enc(float3 c) { return pow(saturate(c), 1 / 2.2); }\n"
@@ -35,7 +35,7 @@ static const char shader[] =
 " }\n"
 " return c;\n"
 "}\n"
-"float4 ps(float4 pos : SV_Position) : SV_Target {\n"
+"float4 tube(float4 pos) {\n"
 " float2 uv = (pos.xy - org) / dst;\n"
 " float2 scale = dst / src;\n"
 " if (crt > 1.5) { float2 c = uv * 2 - 1; c *= 1 + c.yx * c.yx * float2(0.020, 0.028); uv = c * 0.5 + 0.5; }\n"
@@ -70,14 +70,20 @@ static const char shader[] =
 "  float2 v = uv * (1 - uv); c *= pow(saturate(v.x * v.y * 60), 0.12);\n"
 " }\n"
 " return float4(enc(c) * inside, 1);\n"
+"}\n"
+"float4 ps(float4 pos : SV_Position) : SV_Target {\n"
+" float4 c = tube(pos); float2 p = pos.xy - note.xy;\n"
+" if (all(p > 0) && all(p < note.zw)) { float4 v = N.Load(int3(p, 0)); c = float4(lerp(c.rgb, v.rgb, v.a), 1); }\n"
+" return c;\n"
 "}\n";
 
 static ID3D11Device *dev;
 static ID3D11DeviceContext *ctx;
 static IDXGISwapChain1 *chain;
 static ID3D11RenderTargetView *rtv;
-static ID3D11Texture2D *tex, *over;
-static ID3D11ShaderResourceView *srv[2];
+static ID3D11Texture2D *tex, *over, *note;
+static ID3D11ShaderResourceView *srv[3];
+static int note_w, note_h;
 static ID3D11Buffer *cb;
 static ID3D11VertexShader *vs;
 static ID3D11PixelShader *ps;
@@ -140,7 +146,10 @@ bool video_init(void *hwnd)
     td.Height = 240;
     ID3D11Device_CreateTexture2D(dev, &td, NULL, &over);
     ID3D11Device_CreateShaderResourceView(dev, (ID3D11Resource *)over, NULL, &srv[1]);
-    bd.ByteWidth = 48;
+    td.Width = td.Height = VIDEO_NOTE;
+    ID3D11Device_CreateTexture2D(dev, &td, NULL, &note);
+    ID3D11Device_CreateShaderResourceView(dev, (ID3D11Resource *)note, NULL, &srv[2]);
+    bd.ByteWidth = 64;
     bd.BindFlags = D3D11_BIND_CONSTANT_BUFFER;
     ID3D11Device_CreateBuffer(dev, &bd, NULL, &cb);
     ss.Filter = D3D11_FILTER_MIN_MAG_MIP_LINEAR;
@@ -153,7 +162,7 @@ bool video_init(void *hwnd)
     ID3D11Device_CreatePixelShader(dev, ID3D10Blob_GetBufferPointer(b), ID3D10Blob_GetBufferSize(b), NULL, &ps);
     ID3D10Blob_Release(a);
     ID3D10Blob_Release(b);
-    return target() && tex && srv[0] && over && srv[1] && cb && smp && vs && ps;
+    return target() && tex && srv[0] && over && srv[1] && note && srv[2] && cb && smp && vs && ps;
 }
 
 void video_resize(int w, int h)
@@ -175,6 +184,14 @@ void video_overlay(const uint32_t *px, int pitch, int h)
     if (px) ID3D11DeviceContext_UpdateSubresource(ctx, (ID3D11Resource *)over, 0, &b, px, (UINT)pitch * 4, 0);
 }
 
+void video_note(const uint32_t *px, int w, int h)
+{
+    D3D11_BOX b = {0, 0, 0, (UINT)w, (UINT)h, 1};
+    note_w = px ? w : 0;
+    note_h = px ? h : 0;
+    if (px) ID3D11DeviceContext_UpdateSubresource(ctx, (ID3D11Resource *)note, 0, &b, px, (UINT)w * 4, 0);
+}
+
 void video_picture(const uint32_t *px, int pitch, int w, int h, int k, bool world)
 {
     D3D11_BOX b = {0, 0, 0, (UINT)w, (UINT)h, 1};
@@ -189,7 +206,7 @@ void video_draw(const VideoOptions *o, bool vsync)
 {
     static const float black[4] = {0, 0, 0, 1};
     D3D11_VIEWPORT vp = {0, 0, (float)win_w, (float)win_h, 0, 1};
-    float c[12] = {0}, h = (float)win_h, w, shape;
+    float c[16] = {0}, h = (float)win_h, w, shape;
     if (!rtv || pic_w < 1) return;
     shape = !o->tv_shape ? pic_w / pic_h : pic_world ? pic_w / pic_h * PIXEL_SHAPE : 4.0f / 3.0f;
     if (h * shape > (float)win_w) h = (float)win_w / shape;
@@ -208,6 +225,9 @@ void video_draw(const VideoOptions *o, bool vsync)
     c[10] = (float)over_h;
     c[11] = pic_h;
     if (pic_world) for (c[11] = 224; c[11] * 1.5f < pic_h;) c[11] *= 2;
+    c[12] = c[13] = (float)(win_h / 40);
+    c[14] = (float)note_w;
+    c[15] = (float)note_h;
     ID3D11DeviceContext_UpdateSubresource(ctx, (ID3D11Resource *)cb, 0, NULL, c, 0, 0);
     ID3D11DeviceContext_OMSetRenderTargets(ctx, 1, &rtv, NULL);
     ID3D11DeviceContext_ClearRenderTargetView(ctx, rtv, black);
@@ -215,7 +235,7 @@ void video_draw(const VideoOptions *o, bool vsync)
     ID3D11DeviceContext_IASetPrimitiveTopology(ctx, D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
     ID3D11DeviceContext_VSSetShader(ctx, vs, NULL, 0);
     ID3D11DeviceContext_PSSetShader(ctx, ps, NULL, 0);
-    ID3D11DeviceContext_PSSetShaderResources(ctx, 0, 2, srv);
+    ID3D11DeviceContext_PSSetShaderResources(ctx, 0, 3, srv);
     ID3D11DeviceContext_PSSetSamplers(ctx, 0, 1, &smp);
     ID3D11DeviceContext_PSSetConstantBuffers(ctx, 0, 1, &cb);
     ID3D11DeviceContext_Draw(ctx, 3, 0);

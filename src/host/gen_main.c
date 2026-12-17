@@ -3,19 +3,22 @@
  *
  * Usage: GAME.exe [ROM] [--fullscreen] [--crt 0|1|2] [--shape tv|square] [--integer] [--scale N] [--size WxH] [--mute]
  *                 [--wide 0|1] [--smooth 0|1] [--zoom STEPS]
- *                 [--input LIST --shot FRAME:FILE --exit FRAME --poke FRAME:ADDR:WORD]   (these are for tests)
- * Without ROM: the path in GAME.rom beside the program. Settings changed by key are kept in GAME.ini there.
+ *                 [--input LIST --shot FRAME:FILE --exit FRAME --poke FRAME:ADDR:WORD --key FRAME:NAME]   (these are for tests)
+ * Without ROM: the path in GAME.rom beside the program, else any file there that is the cartridge. Settings changed by key are kept in GAME.ini there.
  *
- * Keys: arrows move, Z X C are A B C, A S D are X Y Z, Enter is Start. Alt+Enter: full screen, F8: CRT filter,
- * F9: picture shape, F10: whole multiples, P: pause. F6: widescreen, F7: smooth motion, mouse wheel or Ctrl with
- * + - 0: zoom (in games whose world is understood: scene.h). */
+ * Keys: arrows move, Z X C are A B C, A S D are X Y Z, Enter is Start. F1 shows the others (help()). */
 #define SDL_MAIN_HANDLED
+#define WIN32_LEAN_AND_MEAN
+#define _WIN32_WINNT 0x0a00
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_main.h>
+#include <windows.h>
+#include <bcrypt.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include "genesis.h"
 #include "scene.h"
+#include "note.h"
 #include "video.h"
 #include "view.h"
 
@@ -50,10 +53,54 @@ static void settings(bool save)
     fclose(f);
 }
 
+static const char *const crt_name[CRT_COUNT] = {"off", "scanlines", "full tube"};
+static bool helping;
+static float screen_hz;
+
+static const char *zoom_text(void)
+{
+    static char t[32];
+    snprintf(t, sizeof t, "%.0f%%", 100 * SDL_pow(2, -view_opt.zoom / 6.0));
+    return t;
+}
+
+static const char *smooth_text(void)
+{
+    static char t[80];
+    if (!scene_exists) return "not in this game yet";
+    if (!view_opt.smooth) return "off";
+    if (screen_hz > 0 && screen_hz < 70) snprintf(t, sizeof t, "on (hardly visible: this screen shows %.0f pictures a second)", screen_hz);
+    else snprintf(t, sizeof t, "on");
+    return t;
+}
+
+static const char *wide_text(void) { return !scene_exists ? "not in this game yet" : view_opt.wide ? "on" : "off"; }
+static const char *shape_text(void) { return opt.tv_shape ? "as on a television (4:3)" : "square pixels"; }
+
+static void help(void)
+{
+    char t[2048];
+    snprintf(t, sizeof t, "F1\tthis list\nF6\tWidescreen: %s\nF7\tSmooth motion: %s\nF8\tCRT filter: %s\nF9\tPicture shape: %s\n"
+             "F10\tWhole multiples only: %s\nWheel, Ctrl + - 0\tZoom: %s\nAlt+Enter\tFull screen\nP\tPause\n"
+             "Arrows, Enter\tMove, Start\nZ X C\tButtons A B C\nA S D\tButtons X Y Z", wide_text(), smooth_text(), crt_name[opt.crt],
+             shape_text(), opt.integer ? "on" : "off", scene_exists ? zoom_text() : "not in this game yet");
+    note_show(t, 0);
+}
+
+/* tells what a key has done; with the list of keys open, that shows it */
+static void announce(const char *what, const char *state)
+{
+    char t[200];
+    if (helping) { help(); return; }
+    snprintf(t, sizeof t, "%s: %s", what, state);
+    note_show(t, 2.5);
+}
+
 static void zoom(int steps)                                 /* 0: back to the game's own size */
 {
     view_opt.zoom = steps ? SDL_clamp(view_opt.zoom + steps, VIEW_ZOOM_IN, VIEW_ZOOM_OUT) : 0;
     settings(true);
+    announce("Zoom", scene_exists ? zoom_text() : "not in this game yet");
 }
 
 /* the world, or the game's own picture, `ahead` frames after the last one */
@@ -118,6 +165,56 @@ static int fail(const char *what)
     return 1;
 }
 
+/* the cartridge this program was made from, by its SHA-1 */
+static void *load(const char *path, size_t *size)
+{
+    void *d = SDL_LoadFile(path, size);
+    UCHAR h[20];
+    char hex[41];
+    int i;
+    if (!d) return NULL;
+    if (*size == rt_rom_size && BCryptHash(BCRYPT_SHA1_ALG_HANDLE, NULL, 0, d, (ULONG)*size, h, sizeof h) == 0) {
+        for (i = 0; i < 20; i++) snprintf(hex + i * 2, 3, "%02x", h[i]);
+        if (!SDL_strcasecmp(hex, rt_rom_sha1)) return d;
+    }
+    SDL_free(d);
+    return NULL;
+}
+
+static void *find(size_t *size)                             /* beside the program, whatever its name */
+{
+    int n = 0, i;
+    char **f = SDL_GlobDirectory(base, "*", 0, &n);
+    void *d = NULL;
+    for (i = 0; f && i < n && !d; i++) {
+        char p[2048];
+        SDL_PathInfo pi;
+        snprintf(p, sizeof p, "%s%s", base, f[i]);
+        if (SDL_GetPathInfo(p, &pi) && pi.type == SDL_PATHTYPE_FILE && pi.size == rt_rom_size) d = load(p, size);
+    }
+    SDL_free(f);
+    return d;
+}
+
+/* Sound goes to the device through a reserve, so that a late picture leaves no gap. Its size is kept by playing a
+ * little (at most 0.5%) faster or slower; after a gap it grows. */
+static SDL_AudioStream *audio;
+static double reserve = 0.06;                               /* seconds */
+static unsigned gaps, sound_frames;
+
+static void sound(void)
+{
+    static int16_t s[4096], none[16384];
+    int n, have = audio ? SDL_GetAudioStreamQueued(audio) / 4 : 0, want = (int)(reserve * GEN_FM_RATE);
+    if (audio && have == 0) {
+        if (sound_frames) { gaps++; if (reserve < 0.15) reserve += 0.02; want = (int)(reserve * GEN_FM_RATE); }
+        SDL_PutAudioStreamData(audio, none, SDL_min(want, (int)SDL_arraysize(none) / 2) * 4);
+    }
+    if (audio) SDL_SetAudioStreamFrequencyRatio(audio, (float)(1 + SDL_clamp((double)(have - want) / want, -1, 1) * 0.005));
+    while ((n = gen_audio(s, 2048)) > 0) if (audio && have < want * 4) SDL_PutAudioStreamData(audio, s, n * 4);
+    sound_frames++;
+}
+
 static uint16_t script(const char *s, uint32_t frame)       /* FRAME:BUTTONS[:HOLD],... as the headless runner's */
 {
     static const char k[] = "UDLRBCASZYXM";
@@ -144,8 +241,9 @@ int main(int argc, char **argv)
     int scale = 3, i, size_w = 0, size_h = 0;
     bool full = false, mute = false, run = true, pause = false;
     SDL_Window *win;
-    SDL_AudioStream *audio = NULL;
     size_t size;
+    const char *key = NULL;
+    uint32_t key_at = 0;
     void *data;
     Uint64 t0;
     double owed = 0;
@@ -168,6 +266,7 @@ int main(int argc, char **argv)
         else if (!strcmp(a, "--input")) { input = v; i++; }
         else if (!strcmp(a, "--exit")) { exit_at = (uint32_t)atoi(v); i++; }
         else if (!strcmp(a, "--poke")) { if (sscanf(v, "%u:%x:%x", &poke_at, &poke_a, &poke_v) != 3) return fail("--poke FRAME:ADDR:WORD"); i++; }
+        else if (!strcmp(a, "--key")) { key_at = (uint32_t)atoi(v); key = strchr(v, ':'); if (key) key++; i++; }
         else if (!strcmp(a, "--shot")) { shot_at = (uint32_t)atoi(v); shot = strchr(v, ':'); if (shot) shot++; i++; }
         else return fail("unknown option");
     }
@@ -180,8 +279,10 @@ int main(int argc, char **argv)
             fclose(f);
         }
     }
-    if (!rom) return fail("Start the program with the path of your cartridge image.");
-    if (!(data = SDL_LoadFile(rom, &size))) return fail("The cartridge image cannot be read.");
+    data = rom ? load(rom, &size) : NULL;
+    if (!data) data = find(&size);
+    if (!data) return fail("The game's cartridge image was not found. Put it into the folder of this program, or drop it on the "
+                           "program. It must be the very version the program was made from.");
     if (!gen_init(data, size)) return fail("This is not the cartridge the program was made from.");
     SDL_free(data);
     view_init();
@@ -192,11 +293,13 @@ int main(int argc, char **argv)
     if (!win) return fail(SDL_GetError());
     if (!video_init(SDL_GetPointerProperty(SDL_GetWindowProperties(win), SDL_PROP_WINDOW_WIN32_HWND_POINTER, NULL)))
         return fail("Direct3D 11 cannot be started.");
-    if (!mute) {
+    {
         SDL_AudioSpec sp = {SDL_AUDIO_S16, 2, (int)(GEN_FM_RATE + 0.5)};
         audio = SDL_OpenAudioDeviceStream(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &sp, NULL, NULL);
+        if (audio && mute) SDL_SetAudioStreamGain(audio, 0);
         if (audio) SDL_ResumeAudioStreamDevice(audio);
     }
+    note_show("F1: keys and settings", 4);
     t0 = SDL_GetPerformanceCounter();
     while (run) {
         SDL_Event e;
@@ -217,13 +320,14 @@ int main(int argc, char **argv)
                 else if (c == SDLK_MINUS || c == SDLK_KP_MINUS) zoom(1);
                 else if (c == SDLK_0 || c == SDLK_KP_0) zoom(0);
             } else if (e.type == SDL_EVENT_KEY_DOWN && !e.key.repeat) {
+                if (e.key.key == SDLK_F1) { helping = !helping; if (helping) help(); else note_show(NULL, 0); }
                 if (e.key.key == SDLK_RETURN && (e.key.mod & SDL_KMOD_ALT)) { full = !full; SDL_SetWindowFullscreen(win, full); }
-                else if (e.key.key == SDLK_F6) { view_opt.wide = !view_opt.wide; settings(true); }
-                else if (e.key.key == SDLK_F7) { view_opt.smooth = !view_opt.smooth; settings(true); }
-                else if (e.key.key == SDLK_F8) { opt.crt = (opt.crt + 1) % CRT_COUNT; settings(true); }
-                else if (e.key.key == SDLK_F9) { opt.tv_shape = !opt.tv_shape; settings(true); }
-                else if (e.key.key == SDLK_F10) { opt.integer = !opt.integer; settings(true); }
-                else if (e.key.key == SDLK_P) pause = !pause;
+                else if (e.key.key == SDLK_F6) { view_opt.wide = !view_opt.wide; settings(true); announce("Widescreen", wide_text()); }
+                else if (e.key.key == SDLK_F7) { view_opt.smooth = !view_opt.smooth; settings(true); announce("Smooth motion", smooth_text()); }
+                else if (e.key.key == SDLK_F8) { opt.crt = (opt.crt + 1) % CRT_COUNT; settings(true); announce("CRT filter", crt_name[opt.crt]); }
+                else if (e.key.key == SDLK_F9) { opt.tv_shape = !opt.tv_shape; settings(true); announce("Picture shape", shape_text()); }
+                else if (e.key.key == SDLK_F10) { opt.integer = !opt.integer; settings(true); announce("Whole multiples only", opt.integer ? "on" : "off"); }
+                else if (e.key.key == SDLK_P) { pause = !pause; helping = false; note_show(pause ? "Paused" : NULL, 0); }
             }
         }
         t = SDL_GetPerformanceCounter();
@@ -231,18 +335,23 @@ int main(int argc, char **argv)
         t0 = t;
         if (owed > 4) owed = 1;                              /* after a stall: go on, do not hurry */
         while (owed >= 1 && !pause) {
-            static int16_t s[4096];
             owed -= 1;
             gen_pad[0] = input ? script(input, gen_frame_no) : (uint16_t)(keyboard() | controller(pads[0]));
             gen_pad[1] = controller(pads[1]);
             if (poke_a && gen_frame_no == poke_at) WW(poke_a, poke_v);
             gen_frame();
-            while ((i = gen_audio(s, 2048)) > 0)
-                if (audio && SDL_GetAudioStreamQueued(audio) < GEN_FM_RATE * 4 / 8) SDL_PutAudioStreamData(audio, s, i * 4);
+            sound();
+            if (key && gen_frame_no == key_at) {
+                SDL_Event k = {0};
+                k.type = SDL_EVENT_KEY_DOWN;
+                k.key.key = SDL_GetKeyFromName(key);
+                SDL_PushEvent(&k);
+            }
             if (shot && gen_frame_no == shot_at) {
                 SDL_GetWindowSizeInPixels(win, &w, &h);
                 video_resize(w, h);
                 show(0.5, w, h);
+                note_update((double)SDL_GetTicks() / 1000, h);
                 video_draw(&opt, false);
                 video_save(shot);
             }
@@ -252,9 +361,15 @@ int main(int argc, char **argv)
         SDL_GetWindowSizeInPixels(win, &w, &h);
         video_resize(w, h);
         if (w > 0 && h > 0) show(pause ? 1 : owed, w, h);
+        {
+            const SDL_DisplayMode *m = SDL_GetCurrentDisplayMode(SDL_GetDisplayForWindow(win));
+            screen_hz = m ? m->refresh_rate : 0;
+        }
+        note_update((double)SDL_GetTicks() / 1000, h);
         video_draw(&opt, true);
         if (SDL_GetWindowFlags(win) & (SDL_WINDOW_MINIMIZED | SDL_WINDOW_OCCLUDED)) SDL_Delay(5);
     }
+    if (exit_at) fprintf(stderr, "%u gaps in the sound, reserve %.0f ms\n", gaps, reserve * 1000);
     video_quit();
     SDL_Quit();
     return 0;

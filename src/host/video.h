@@ -19,6 +19,9 @@ void video_resize(int w, int h);
 void video_picture(const uint32_t *px, int pitch, int w, int h, int k, bool world);
 /* A 320 x h layer in front, as large as on the game's own screen whatever the picture shows; NULL: none. 0: clear. */
 void video_overlay(const uint32_t *px, int pitch, int h);
+/* Text over everything, in window pixels from the top left corner; NULL: none. At most VIDEO_NOTE squared. */
+#define VIDEO_NOTE 1024
+void video_note(const uint32_t *px, int w, int h);
 void video_draw(const VideoOptions *o, bool vsync);
 bool video_save(const char *path);                                   /* what the window shows, as .ppm */
 void video_quit(void);
