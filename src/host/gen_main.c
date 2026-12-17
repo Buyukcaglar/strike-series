@@ -3,7 +3,7 @@
  *
  * Usage: GAME.exe [ROM] [--fullscreen] [--crt 0|1|2] [--shape tv|square] [--integer] [--scale N] [--size WxH] [--mute]
  *                 [--wide 0|1] [--smooth 0|1] [--zoom STEPS]
- *                 [--input LIST --shot FRAME:FILE --exit FRAME --poke FRAME:ADDR:WORD --key FRAME:NAME]   (these are for tests)
+ *                 [--input LIST --shot FRAME:FILE --exit FRAME --poke FRAME:ADDR:WORD --key FRAME:NAME,Alt+NAME,@X:Y..]   (these are for tests)
  * Without ROM: the path in GAME.rom beside the program, else any file there that is the cartridge. Settings changed by key are kept in GAME.ini there.
  *
  * Keys: arrows move, Z X C are A B C, A S D are X Y Z, Enter is Start. F1 shows the others (help()). */
@@ -53,7 +53,7 @@ static void settings(bool save)
     fclose(f);
 }
 
-static const char *const crt_name[CRT_COUNT] = {"off", "scanlines", "full tube"};
+static const char *const crt_name[CRT_COUNT] = {"Off", "Scanlines", "Full tube"};
 static bool helping;
 static float screen_hz;
 
@@ -64,30 +64,45 @@ static const char *zoom_text(void)
     return t;
 }
 
-static const char *smooth_text(void)
-{
-    static char t[80];
-    if (!scene_exists) return "not in this game yet";
-    if (!view_opt.smooth) return "off";
-    if (screen_hz > 0 && screen_hz < 70) snprintf(t, sizeof t, "on (hardly visible: this screen shows %.0f pictures a second)", screen_hz);
-    else snprintf(t, sizeof t, "on");
-    return t;
-}
+static SDL_Window *win;
 
-static const char *wide_text(void) { return !scene_exists ? "not in this game yet" : view_opt.wide ? "on" : "off"; }
-static const char *shape_text(void) { return opt.tv_shape ? "as on a television (4:3)" : "square pixels"; }
+enum { ROW_WIDE, ROW_SMOOTH, ROW_CRT, ROW_SHAPE, ROW_INTEGER, ROW_ZOOM, ROW_FULL, ROW_COUNT };   /* the settings in the panel */
+static int chosen;
+
+static bool full(void) { return (SDL_GetWindowFlags(win) & SDL_WINDOW_FULLSCREEN) != 0; }
 
 static void help(void)
 {
-    char t[2048];
-    snprintf(t, sizeof t, "F1\tthis list\nF6\tWidescreen: %s\nF7\tSmooth motion: %s\nF8\tCRT filter: %s\nF9\tPicture shape: %s\n"
-             "F10\tWhole multiples only: %s\nWheel, Ctrl + - 0\tZoom: %s\nAlt+Enter\tFull screen\nP\tPause\n"
-             "Arrows, Enter\tMove, Start\nZ X C\tButtons A B C\nA S D\tButtons X Y Z", wide_text(), smooth_text(), crt_name[opt.crt],
-             shape_text(), opt.integer ? "on" : "off", scene_exists ? zoom_text() : "not in this game yet");
-    note_show(t, 0);
+    static const char *const about[ROW_COUNT] = {
+        "Shows more of the map at the sides,\ninstead of black bars.",
+        "Draws steps between the game's pictures, so that\nflying and scrolling look smoother.",
+        "Off, the lines of a television, or a full picture tube\nwith mask, glow and curved glass.",
+        "Television: the proportions of a real Genesis.\nSquare: every pixel as wide as it is high.",
+        "Enlarges by 2, 3, 4... only: all pixels are equally\nlarge, but the picture may not fill the window.",
+        "Also Ctrl with + and \xe2\x80\x93. Below 100% more of the map\nis visible. Enter here goes back to 100%.",
+        "Borderless, at the size of the desktop."};
+    const bool world = scene_exists;
+    const NoteRow rows[] = {
+        {"F6", "Widescreen", NULL, NOTE_SWITCH, view_opt.wide, !world},
+        {"F7", "Smooth motion", NULL, NOTE_SWITCH, view_opt.smooth, !world},
+        {"F8", "CRT filter", crt_name[opt.crt], NOTE_CHOICE, false, false},
+        {"F9", "Picture shape", opt.tv_shape ? "Television" : "Square pixels", NOTE_CHOICE, false, false},
+        {"F10", "Whole multiples only", NULL, NOTE_SWITCH, opt.integer, false},
+        {"Mouse wheel", "Zoom", zoom_text(), NOTE_CHOICE, false, !world},
+        {"Alt Enter", "Full screen", NULL, NOTE_SWITCH, full(), false},
+        {"\xe2\x86\x90 \xe2\x86\x91 \xe2\x86\x93 \xe2\x86\x92", "Move", NULL, NOTE_KEYS, false, false},
+        {"Z X C", "Buttons A, B, C", NULL, NOTE_KEYS, false, false},
+        {"A S D", "Buttons X, Y, Z", NULL, NOTE_KEYS, false, false},
+        {"Enter", "Start", NULL, NOTE_KEYS, false, false},
+        {"P", "Pause", NULL, NOTE_KEYS, false, false}};
+    char t[200];
+    snprintf(t, sizeof t, "%s", about[chosen]);
+    if (chosen == ROW_SMOOTH && world && screen_hz > 0 && screen_hz < 70)
+        snprintf(t, sizeof t, "Draws steps between the game's pictures.\nHardly visible here: this screen has only %.0f Hz.", screen_hz);
+    note_panel(game_title, rows, (int)SDL_arraysize(rows), chosen, t);
 }
 
-/* tells what a key has done; with the list of keys open, that shows it */
+/* tells what a key has done; with the panel open, that shows it */
 static void announce(const char *what, const char *state)
 {
     char t[200];
@@ -96,11 +111,51 @@ static void announce(const char *what, const char *state)
     note_show(t, 2.5);
 }
 
-static void zoom(int steps)                                 /* 0: back to the game's own size */
+/* changes a setting: dir 1 the next value, -1 the one before, 0 chosen by Enter or click */
+static void change(int which, int dir)
 {
-    view_opt.zoom = steps ? SDL_clamp(view_opt.zoom + steps, VIEW_ZOOM_IN, VIEW_ZOOM_OUT) : 0;
+    static const char *const none = "not in this game yet";
+    char t[100];
+    chosen = which;
+    switch (which) {
+    case ROW_WIDE:
+        if (scene_exists) view_opt.wide = !view_opt.wide;
+        announce("Widescreen", !scene_exists ? none : view_opt.wide ? "on" : "off");
+        break;
+    case ROW_SMOOTH:
+        if (scene_exists) view_opt.smooth = !view_opt.smooth;
+        snprintf(t, sizeof t, "on (hardly visible at this screen's %.0f Hz)", screen_hz);
+        announce("Smooth motion", !scene_exists ? none : !view_opt.smooth ? "off" : screen_hz > 0 && screen_hz < 70 ? t : "on");
+        break;
+    case ROW_CRT:
+        opt.crt = (opt.crt + (dir < 0 ? CRT_COUNT - 1 : 1)) % CRT_COUNT;
+        announce("CRT filter", crt_name[opt.crt]);
+        break;
+    case ROW_SHAPE:
+        opt.tv_shape = !opt.tv_shape;
+        announce("Picture shape", opt.tv_shape ? "television" : "square pixels");
+        break;
+    case ROW_INTEGER:
+        opt.integer = !opt.integer;
+        announce("Whole multiples only", opt.integer ? "on" : "off");
+        break;
+    case ROW_ZOOM:                                          /* 0: back to the game's own size */
+        if (scene_exists) view_opt.zoom = dir ? SDL_clamp(view_opt.zoom - dir, VIEW_ZOOM_IN, VIEW_ZOOM_OUT) : 0;
+        announce("Zoom", scene_exists ? zoom_text() : none);
+        break;
+    case ROW_FULL:                                          /* no mode is set: borderless, as large as the desktop */
+        SDL_SetWindowFullscreenMode(win, NULL);
+        if (!SDL_SetWindowFullscreen(win, !full())) announce("Full screen", SDL_GetError());
+        break;                                              /* the panel follows by the window's event */
+    }
     settings(true);
-    announce("Zoom", scene_exists ? zoom_text() : "not in this game yet");
+}
+
+static void panel(bool open)
+{
+    helping = open;
+    if (open) help();
+    else note_panel_close();
 }
 
 /* the world, or the game's own picture, `ahead` frames after the last one */
@@ -239,21 +294,21 @@ int main(int argc, char **argv)
     uint32_t shot_at = 0, exit_at = 0;
     unsigned poke_at = 0, poke_a = 0, poke_v = 0;
     int scale = 3, i, size_w = 0, size_h = 0;
-    bool full = false, mute = false, run = true, pause = false;
-    SDL_Window *win;
+    bool start_full = false, mute = false, run = true, pause = false;
     size_t size;
     const char *key = NULL;
     uint32_t key_at = 0;
     void *data;
     Uint64 t0;
     double owed = 0;
+    float was_hz = 0;
     SDL_SetMainReady();
     snprintf(base, sizeof base, "%s", SDL_GetBasePath() ? SDL_GetBasePath() : "");
     settings(false);
     for (i = 1; i < argc; i++) {
         const char *a = argv[i], *v = i + 1 < argc ? argv[i + 1] : "";
         if (a[0] != '-') rom = a;
-        else if (!strcmp(a, "--fullscreen")) full = true;
+        else if (!strcmp(a, "--fullscreen")) start_full = true;
         else if (!strcmp(a, "--integer")) opt.integer = true;
         else if (!strcmp(a, "--mute")) mute = true;
         else if (!strcmp(a, "--crt")) { opt.crt = SDL_clamp(atoi(v), 0, CRT_COUNT - 1); i++; }
@@ -289,7 +344,7 @@ int main(int argc, char **argv)
     if (!size_w) { size_h = 224 * scale; size_w = view_opt.wide && scene_exists ? size_h * 16 / 9 : opt.tv_shape ? size_h * 4 / 3 : 320 * scale; }
     if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO | SDL_INIT_GAMEPAD)) return fail(SDL_GetError());
     win = SDL_CreateWindow(game_title, size_w, size_h,
-                           SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY | (full ? SDL_WINDOW_FULLSCREEN : 0));
+                           SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY | (start_full ? SDL_WINDOW_FULLSCREEN : 0));
     if (!win) return fail(SDL_GetError());
     if (!video_init(SDL_GetPointerProperty(SDL_GetWindowProperties(win), SDL_PROP_WINDOW_WIN32_HWND_POINTER, NULL)))
         return fail("Direct3D 11 cannot be started.");
@@ -299,12 +354,13 @@ int main(int argc, char **argv)
         if (audio && mute) SDL_SetAudioStreamGain(audio, 0);
         if (audio) SDL_ResumeAudioStreamDevice(audio);
     }
-    note_show("F1: keys and settings", 4);
+    note_show("F1  Settings and keys", 4);
     t0 = SDL_GetPerformanceCounter();
     while (run) {
         SDL_Event e;
         Uint64 t;
         int w, h;
+        bool stop;
         while (SDL_PollEvent(&e)) {
             if (e.type == SDL_EVENT_QUIT) run = false;
             else if (e.type == SDL_EVENT_GAMEPAD_ADDED) {
@@ -312,29 +368,49 @@ int main(int argc, char **argv)
             } else if (e.type == SDL_EVENT_GAMEPAD_REMOVED) {
                 for (i = 0; i < 2; i++)
                     if (pads[i] && SDL_GetGamepadID(pads[i]) == e.gdevice.which) { SDL_CloseGamepad(pads[i]); pads[i] = NULL; }
+            } else if (e.type == SDL_EVENT_WINDOW_ENTER_FULLSCREEN || e.type == SDL_EVENT_WINDOW_LEAVE_FULLSCREEN) {
+                if (helping) help();
             } else if (e.type == SDL_EVENT_MOUSE_WHEEL) {
-                if (e.wheel.y != 0) zoom(e.wheel.y > 0 ? -1 : 1);
+                if (e.wheel.y != 0) change(ROW_ZOOM, e.wheel.y > 0 ? 1 : -1);
+            } else if (helping && (e.type == SDL_EVENT_MOUSE_MOTION || (e.type == SDL_EVENT_MOUSE_BUTTON_DOWN && e.button.button == SDL_BUTTON_LEFT))) {
+                bool click = e.type == SDL_EVENT_MOUSE_BUTTON_DOWN;
+                float d = SDL_GetWindowPixelDensity(win);
+                int at = click ? note_row_at(e.button.x * d, e.button.y * d) : note_row_at(e.motion.x * d, e.motion.y * d);
+                if (at >= 0 && click) change(at, at == ROW_ZOOM ? 0 : 1);
+                else if (at >= 0 && at != chosen) { chosen = at; help(); }
             } else if (e.type == SDL_EVENT_KEY_DOWN && (e.key.mod & SDL_KMOD_CTRL)) {
                 SDL_Keycode c = e.key.key;
-                if (c == SDLK_PLUS || c == SDLK_EQUALS || c == SDLK_KP_PLUS) zoom(-1);
-                else if (c == SDLK_MINUS || c == SDLK_KP_MINUS) zoom(1);
-                else if (c == SDLK_0 || c == SDLK_KP_0) zoom(0);
+                if (c == SDLK_PLUS || c == SDLK_EQUALS || c == SDLK_KP_PLUS) change(ROW_ZOOM, 1);
+                else if (c == SDLK_MINUS || c == SDLK_KP_MINUS) change(ROW_ZOOM, -1);
+                else if (c == SDLK_0 || c == SDLK_KP_0) change(ROW_ZOOM, 0);
+            } else if (e.type == SDL_EVENT_KEY_DOWN && helping && (e.key.key == SDLK_UP || e.key.key == SDLK_DOWN)) {
+                chosen = (chosen + (e.key.key == SDLK_UP ? ROW_COUNT - 1 : 1)) % ROW_COUNT;
+                help();
+            } else if (e.type == SDL_EVENT_KEY_DOWN && helping && (e.key.key == SDLK_LEFT || e.key.key == SDLK_RIGHT)) {
+                if (!e.key.repeat || chosen == ROW_ZOOM) change(chosen, e.key.key == SDLK_LEFT ? -1 : 1);
             } else if (e.type == SDL_EVENT_KEY_DOWN && !e.key.repeat) {
-                if (e.key.key == SDLK_F1) { helping = !helping; if (helping) help(); else note_show(NULL, 0); }
-                if (e.key.key == SDLK_RETURN && (e.key.mod & SDL_KMOD_ALT)) { full = !full; SDL_SetWindowFullscreen(win, full); }
-                else if (e.key.key == SDLK_F6) { view_opt.wide = !view_opt.wide; settings(true); announce("Widescreen", wide_text()); }
-                else if (e.key.key == SDLK_F7) { view_opt.smooth = !view_opt.smooth; settings(true); announce("Smooth motion", smooth_text()); }
-                else if (e.key.key == SDLK_F8) { opt.crt = (opt.crt + 1) % CRT_COUNT; settings(true); announce("CRT filter", crt_name[opt.crt]); }
-                else if (e.key.key == SDLK_F9) { opt.tv_shape = !opt.tv_shape; settings(true); announce("Picture shape", shape_text()); }
-                else if (e.key.key == SDLK_F10) { opt.integer = !opt.integer; settings(true); announce("Whole multiples only", opt.integer ? "on" : "off"); }
-                else if (e.key.key == SDLK_P) { pause = !pause; helping = false; note_show(pause ? "Paused" : NULL, 0); }
+                SDL_Keycode c = e.key.key;
+                if (c == SDLK_RETURN && (e.key.mod & SDL_KMOD_ALT)) change(ROW_FULL, 1);
+                else if (c == SDLK_F1) panel(!helping);
+                else if (c == SDLK_ESCAPE && helping) panel(false);
+                else if (c == SDLK_RETURN && helping) change(chosen, chosen == ROW_ZOOM ? 0 : 1);
+                else if (c == SDLK_F6) change(ROW_WIDE, 1);
+                else if (c == SDLK_F7) change(ROW_SMOOTH, 1);
+                else if (c == SDLK_F8) change(ROW_CRT, 1);
+                else if (c == SDLK_F9) change(ROW_SHAPE, 1);
+                else if (c == SDLK_F10) change(ROW_INTEGER, 1);
+                else if (c == SDLK_P && !helping) { pause = !pause; note_show(pause ? "Paused" : NULL, 0); }
             }
         }
+        stop = pause || (helping && !shot);                 /* a test goes on, to take its picture */
+        if (stop) sound_frames = 0;                         /* the silence is no gap */
+        if (helping && was_hz != screen_hz) help();
+        was_hz = screen_hz;
         t = SDL_GetPerformanceCounter();
         owed += (double)(t - t0) / (double)SDL_GetPerformanceFrequency() * NTSC_HZ;
         t0 = t;
         if (owed > 4) owed = 1;                              /* after a stall: go on, do not hurry */
-        while (owed >= 1 && !pause) {
+        while (owed >= 1 && !stop) {
             owed -= 1;
             gen_pad[0] = input ? script(input, gen_frame_no) : (uint16_t)(keyboard() | controller(pads[0]));
             gen_pad[1] = controller(pads[1]);
@@ -342,30 +418,39 @@ int main(int argc, char **argv)
             gen_frame();
             sound();
             if (key && gen_frame_no == key_at) {
-                SDL_Event k = {0};
-                k.type = SDL_EVENT_KEY_DOWN;
-                k.key.key = SDL_GetKeyFromName(key);
-                SDL_PushEvent(&k);
+                char name[200], *one;
+                snprintf(name, sizeof name, "%s", key);
+                for (one = strtok(name, ","); one; one = strtok(NULL, ",")) {
+                    SDL_Event k = {0};
+                    k.type = SDL_EVENT_KEY_DOWN;
+                    if (!strncmp(one, "Alt+", 4)) { k.key.mod = SDL_KMOD_LALT; one += 4; }
+                    k.key.key = SDL_GetKeyFromName(one);
+                    if (sscanf(one, "@%f:%f", &k.button.x, &k.button.y) == 2) {
+                        k.type = SDL_EVENT_MOUSE_BUTTON_DOWN;
+                        k.button.button = SDL_BUTTON_LEFT;
+                    }
+                    SDL_PushEvent(&k);
+                }
             }
             if (shot && gen_frame_no == shot_at) {
                 SDL_GetWindowSizeInPixels(win, &w, &h);
                 video_resize(w, h);
                 show(0.5, w, h);
-                note_update((double)SDL_GetTicks() / 1000, h);
+                note_update((double)SDL_GetTicks() / 1000, w, h);
                 video_draw(&opt, false);
                 video_save(shot);
             }
             if (exit_at && gen_frame_no >= exit_at) run = false;
         }
-        if (pause) owed = 0;
+        if (stop) owed = 0;
         SDL_GetWindowSizeInPixels(win, &w, &h);
         video_resize(w, h);
-        if (w > 0 && h > 0) show(pause ? 1 : owed, w, h);
+        if (w > 0 && h > 0) show(stop ? 1 : owed, w, h);
         {
             const SDL_DisplayMode *m = SDL_GetCurrentDisplayMode(SDL_GetDisplayForWindow(win));
             screen_hz = m ? m->refresh_rate : 0;
         }
-        note_update((double)SDL_GetTicks() / 1000, h);
+        note_update((double)SDL_GetTicks() / 1000, w, h);
         video_draw(&opt, true);
         if (SDL_GetWindowFlags(win) & (SDL_WINDOW_MINIMIZED | SDL_WINDOW_OCCLUDED)) SDL_Delay(5);
     }

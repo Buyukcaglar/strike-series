@@ -113,6 +113,8 @@ bool video_init(void *hwnd)
 {
     static const D3D_DRIVER_TYPE kinds[] = {D3D_DRIVER_TYPE_HARDWARE, D3D_DRIVER_TYPE_WARP};
     IDXGIFactory2 *fac = NULL;
+    IDXGIDevice *dxdev = NULL;
+    IDXGIAdapter *adapter = NULL;
     DXGI_SWAP_CHAIN_DESC1 sd = {0};
     D3D11_TEXTURE2D_DESC td = {0};
     D3D11_BUFFER_DESC bd = {0};
@@ -122,7 +124,16 @@ bool video_init(void *hwnd)
     int i;
     for (i = 0; i < 2 && !dev; i++)
         D3D11CreateDevice(NULL, kinds[i], NULL, 0, NULL, 0, D3D11_SDK_VERSION, &dev, NULL, &ctx);
-    if (!dev || FAILED(CreateDXGIFactory1(&IID_IDXGIFactory2, (void **)&fac))) return false;
+    if (!dev) return false;
+    /* The device's own factory: the swap chain belongs to that one, and only there can DXGI's Alt+Enter be switched off.
+     * (On another factory the call succeeds without effect, and DXGI and the program both change the window.) */
+    if (FAILED(ID3D11Device_QueryInterface(dev, &IID_IDXGIDevice, (void **)&dxdev))) return false;
+    if (SUCCEEDED(IDXGIDevice_GetAdapter(dxdev, &adapter))) {
+        IDXGIAdapter_GetParent(adapter, &IID_IDXGIFactory2, (void **)&fac);
+        IDXGIAdapter_Release(adapter);
+    }
+    IDXGIDevice_Release(dxdev);
+    if (!fac) return false;
     GetClientRect(hwnd, &r);
     win_w = r.right;
     win_h = r.bottom;
@@ -132,7 +143,7 @@ bool video_init(void *hwnd)
     sd.BufferCount = 2;
     sd.SwapEffect = DXGI_SWAP_EFFECT_FLIP_DISCARD;
     if (FAILED(IDXGIFactory2_CreateSwapChainForHwnd(fac, (IUnknown *)dev, hwnd, &sd, NULL, NULL, &chain))) return false;
-    IDXGIFactory2_MakeWindowAssociation(fac, hwnd, DXGI_MWA_NO_ALT_ENTER);
+    IDXGIFactory2_MakeWindowAssociation(fac, hwnd, DXGI_MWA_NO_ALT_ENTER | DXGI_MWA_NO_WINDOW_CHANGES);
     IDXGIFactory2_Release(fac);
     td.Width = TEX_W;
     td.Height = TEX_H;
@@ -225,7 +236,7 @@ void video_draw(const VideoOptions *o, bool vsync)
     c[10] = (float)over_h;
     c[11] = pic_h;
     if (pic_world) for (c[11] = 224; c[11] * 1.5f < pic_h;) c[11] *= 2;
-    c[12] = c[13] = (float)(win_h / 40);
+    c[12] = c[13] = (float)VIDEO_NOTE_AT(win_h);
     c[14] = (float)note_w;
     c[15] = (float)note_h;
     ID3D11DeviceContext_UpdateSubresource(ctx, (ID3D11Resource *)cb, 0, NULL, c, 0, 0);
