@@ -1,9 +1,10 @@
 # Strike Series 64bit: development plan
 
-**State (2026-12-17):** phase 1 done. Phase 2: the recompiler, the machine and the window front end work; all four
-Genesis versions start and were flown in their first mission by scripted input. Open in phase 2: play to the endings,
-sound checked by ear, and the SNES comparison. Phase 5: the CRT filter works in all four; widescreen, zoom and smooth
-motion work in Urban Strike (docs/10-scene.md), not yet in the others. Phases 3 and 4 have not been started.
+**State (2026-12-18):** phases 1, 2, 3 and 5 are built: the four anchors (and the Genesis versions of Desert and Jungle
+Strike) are window programs with widescreen, zoom, smooth motion, CRT filter, the F1 panel and controls that can be
+changed; Jungle Strike's films play. All were flown in their first mission by scripted input only. Open: playing each
+game to its ending, sound checked by ear, real controllers, the SNES comparison, and the approval of how each
+enhancement feels. Phase 4 (launcher) has not been started; phase 6 works as a script without a launcher.
 
 ## Proposed anchors
 - **Desert Strike: DOS CD** (Gremlin, 1995). 256-colour art, and the CD needs no hard-disk install. The floppy version asks for a code wheel.
@@ -25,7 +26,7 @@ motion work in Urban Strike (docs/10-scene.md), not yet in the others. Phases 3 
 - **Frame interpolation.** Camera, vehicles and shots move between game frames at the screen's refresh rate; game speed and logic stay unchanged. Adds up to one game frame of delay. Objects that appear or jump are not blended.
 - **CRT scanlines.** A GPU shader with linear-light scanlines, optional mask, glow and curvature, with presets. It stays even at any window size.
 - **Multi-step zoom, as in Syndicate Plus.** Mouse wheel and Ctrl +/-/0, steps of about 12%, level remembered. It centres on the helicopter or mech; the status display keeps its size.
-- **Controls that can be changed, for each game.** Keyboard and controller, with defaults named by what the button does in that game (from its own options and its reading of the pad: only Urban Strike reads X, Y, Z). Done for the four Genesis builds (`src/host/input.c`); the DOS games get their own tables.
+- **Controls that can be changed, for each game.** Keyboard and controller, with defaults named by what the button does in that game (from its own options and its reading of the pad: only Urban Strike reads X, Y, Z). Done for all (`src/host/input.c`); in the DOS games the actions are sent as the keys of the game's own DEFINE KEYS table.
 - Widescreen, zoom and interpolation share one scene layer that records map, sprites and camera separately, so phases 2 and 3 build it in from the start.
 
 ## Main risks

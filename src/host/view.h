@@ -8,7 +8,6 @@
 
 #define VIEW_ZOOM_IN (-6)                /* steps of 2^(1/6): twice as large */
 #define VIEW_ZOOM_OUT 8                  /* two and a half times as much */
-#define VIEW_PIXEL_SHAPE ((4.0 / 3.0) / (320.0 / 224.0))     /* width of a pixel by its height on a television */
 #define VIEW_MAX_W 4096                  /* of view_draw's picture */
 #define VIEW_MAX_H 2048
 
@@ -19,12 +18,22 @@ typedef struct ViewOptions {
 } ViewOptions;
 
 extern ViewOptions view_opt;
+extern const bool scene_exists;          /* false: only the game's own picture is there */
 
 void view_init(void);
+/* for scene.c, which follows the game: takes the world as the game has it now (NULL: not wanted); that one is on the
+ * screen from now on; the screen shows something else; the one shown, if any; since which frame */
+struct Scene;
+struct SceneWhere;
+struct Scene *view_take(const struct SceneWhere *at);
+void view_show(struct Scene *s);
+void view_lost(void);
+struct Scene *view_scene(void);
+unsigned view_frame(void);
 /* The window's shape in game pixels (width by height), known before the next tick. */
 void view_shape(double pixels_wide_by_high);
-/* Draws the world as it is `ahead` frames (0..1) after the last gen_frame, at most max_h lines high, and gives its size
- * and how many of its pixels a game pixel has. False: the game's own picture (vdp_pic) is the one to show. */
+/* Draws the world as it is `ahead` frames (0..1) after the last frame, at most max_h lines high, and gives its size
+ * and how many of its pixels a game pixel has. False: the game's own picture  is the one to show. */
 bool view_draw(double ahead, int max_h, uint32_t *out, int pitch, int *w, int *h, int *k);
 
 #endif

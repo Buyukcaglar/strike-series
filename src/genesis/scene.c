@@ -2,6 +2,7 @@
 /* scene.c - covers a piece of the world with views and puts pictures together from them. See scene.h. */
 #include "genesis.h"
 #include "scene.h"
+#include "view.h"
 
 static int clamp(int v, int lo, int hi) { return v > hi ? (hi < lo ? lo : hi) : v < lo ? lo : v; }
 
@@ -150,3 +151,20 @@ void scene_draw(const Scene *s, double t, int k, int ox, int oy, int w, int h, u
         }
     }
 }
+
+static void tick(void)
+{
+    static int missing;                          /* pictures since the last tick that was not the game being slow */
+    SceneWhere at;
+    Scene *s;
+    if (!scene_exists) return;
+    if (!scene_now(&at)) {
+        if ((!scene_busy() && ++missing > 2) || gen_frame_no - view_frame() > 30) view_lost();
+        return;
+    }
+    missing = 0;
+    if ((s = view_take(&at))) view_show(s);
+    else view_lost();
+}
+
+void scene_start(void) { gen_on_vblank = tick; }

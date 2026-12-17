@@ -8,6 +8,7 @@
 #include <stdint.h>
 #include <stdio.h>
 #include "cpu.h"
+#include "pad.h"
 
 /* time: M.cyc counts 68000 clocks; a line is 3420 master clocks, the 68000's clock is a seventh of the master's */
 #define MCLK_LINE 3420
@@ -21,8 +22,6 @@ extern const char rt_rom_sha1[];
 extern const unsigned rt_rom_size;
 
 /* ---- for the front ends */
-enum { PAD_UP = 1, PAD_DOWN = 2, PAD_LEFT = 4, PAD_RIGHT = 8, PAD_B = 0x10, PAD_C = 0x20, PAD_A = 0x40,
-       PAD_START = 0x80, PAD_Z = 0x100, PAD_Y = 0x200, PAD_X = 0x400, PAD_MODE = 0x800 };
 extern uint16_t gen_pad[2];
 extern bool gen_interp_only;             /* run everything in the interpreter (a check of the generated code) */
 extern uint32_t gen_frame_no;

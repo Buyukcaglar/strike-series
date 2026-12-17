@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 /* view.c - see view.h. */
 #include <math.h>
-#include "genesis.h"
 #include "scene.h"
 #include "view.h"
+#include <stddef.h>
 
-enum { MARGIN = 16, JUMP = 12 };         /* the camera's way in a tick that is still a movement, and room for it */
+enum { MARGIN = SCENE_JUMP + 4 };        /* room for the camera's movement in a tick */
 
 typedef struct Shot {
     Scene scene;
@@ -15,52 +15,60 @@ typedef struct Shot {
 } Shot;
 
 ViewOptions view_opt = {true, true, 0};
-static Shot shots[2], *cur = &shots[0], *prev = &shots[1];
+enum { SHOTS = 10 };
+static Shot shots[SHOTS], *cur = &shots[0], *prev = &shots[1];
+static unsigned turn;
 static double shape = 320.0 / 224.0;
-static int missing;                      /* pictures since the last tick that was not the game being slow */
 
 static double limit(double v, double lo, double hi) { return hi < lo ? lo : v < lo ? lo : v > hi ? hi : v; }
 
-static void tick(void)
+Scene *view_take(const SceneWhere *where)
 {
-    SceneWhere at;
-    Shot *s = prev;
+    const SceneWhere at = *where;
+    Shot *s;
     double f, cx, cy;
     int x0, y0, x1, y1, w, h;
-    if (!scene_exists || (!view_opt.wide && !view_opt.smooth && !view_opt.zoom)) { cur->scene.valid = false; return; }
-    if (!scene_now(&at)) {
-        if (!scene_busy() && ++missing > 2) cur->scene.valid = false;
-        if (gen_frame_no - cur->frame > 30) cur->scene.valid = false;
-        return;
-    }
-    missing = 0;
+    if (!view_opt.wide && !view_opt.smooth && !view_opt.zoom) return NULL;
+    do { s = &shots[turn++ % SHOTS]; } while (s == cur || s == prev);
     f = pow(2, view_opt.zoom / 6.0);
-    h = (int)(vdp_pic_h * f + 0.5);
-    w = (int)(vdp_pic_h * f * (view_opt.wide ? shape : (double)vdp_pic_w / vdp_pic_h) + 0.5);
+    h = (int)(SCENE_PIC_H * f + 0.5);
+    w = (int)(SCENE_PIC_H * f * (view_opt.wide ? shape : (double)SCENE_PIC_W / SCENE_PIC_H) + 0.5);
     if (h > at.world_h) h = at.world_h;
     if (w > at.world_w) w = at.world_w;
     if (w > VIEW_MAX_W / 2) w = VIEW_MAX_W / 2;
     /* the zoom leaves the player at the same place of the picture */
-    cx = at.cam_x + vdp_pic_w / 2;
-    cy = at.cam_y + vdp_pic_h / 2;
+    cx = at.cam_x + SCENE_PIC_W / 2;
+    cy = at.cam_y + SCENE_PIC_H / 2;
     cx = at.focus_x + (cx - at.focus_x) * f;
     cy = at.focus_y + (cy - at.focus_y) * f;
     s->x = limit(cx - w / 2, 0, at.world_w - w);
     s->y = limit(cy - h / 2, 0, at.world_h - h);
     s->w = w;
     s->h = h;
-    s->frame = gen_frame_no;
     s->scene.at = at;
     x0 = (int)limit(floor(s->x) - MARGIN, 0, at.world_w);
     y0 = (int)limit(floor(s->y) - MARGIN, 0, at.world_h);
     x1 = (int)limit(ceil(s->x) + w + MARGIN, 0, at.world_w);
     y1 = (int)limit(ceil(s->y) + h + MARGIN, 0, at.world_h);
-    if (scene_take(&s->scene, x0, y0, x1 - x0, y1 - y0)) scene_link(&s->scene, &cur->scene);
+    scene_take(&s->scene, x0, y0, x1 - x0, y1 - y0);
+    return &s->scene;
+}
+
+void view_show(Scene *scene)
+{
+    Shot *s = (Shot *)(void *)scene;                     /* its first member */
+    if (s == cur) return;
+    if (s->scene.valid) scene_link(&s->scene, &cur->scene);
+    s->frame = SCENE_FRAME;
     prev = cur;
     cur = s;
 }
 
-void view_init(void) { gen_on_vblank = tick; }
+void view_lost(void) { cur->scene.valid = false; }
+Scene *view_scene(void) { return cur->scene.valid ? &cur->scene : NULL; }
+unsigned view_frame(void) { return cur->frame; }
+
+void view_init(void) { scene_start(); }
 
 void view_shape(double s) { shape = limit(s, 1, 4); }
 
@@ -71,10 +79,10 @@ bool view_draw(double ahead, int max_h, uint32_t *out, int pitch, int *w, int *h
     if (!cur->scene.valid) return false;
     if (view_opt.smooth) {
         while (k < 4 && cur->h * (k + 1) <= max_h && cur->w * (k + 1) <= VIEW_MAX_W && cur->h * (k + 1) <= VIEW_MAX_H) k++;
-        if (prev->scene.valid && cur->frame > prev->frame && cur->frame - prev->frame <= 4 && prev->w == cur->w && prev->h == cur->h) {
-            /* the tick of cur->frame was complete when that frame's gen_frame was over, one before gen_frame_no */
-            t = limit((gen_frame_no - cur->frame - 1 + ahead) / (cur->frame - prev->frame), 0, 1);
-            if (fabs(prev->x - x) <= JUMP && fabs(prev->y - y) <= JUMP) {
+        if (prev->scene.valid && cur->frame > prev->frame && cur->frame - prev->frame <= SCENE_SLOW && prev->w == cur->w && prev->h == cur->h) {
+            /* the tick of cur->frame was complete when that frame's gen_frame was over, one before SCENE_FRAME */
+            t = limit((SCENE_FRAME - cur->frame - 1 + ahead) / (cur->frame - prev->frame), 0, 1);
+            if (fabs(prev->x - x) <= SCENE_JUMP && fabs(prev->y - y) <= SCENE_JUMP) {
                 x = prev->x + (x - prev->x) * t;
                 y = prev->y + (y - prev->y) * t;
             } else t = 1;

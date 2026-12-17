@@ -16,7 +16,6 @@
 
 #define TEX_W 4096
 #define TEX_H 2048
-#define PIXEL_SHAPE ((4.0f / 3.0f) / (320.0f / 224.0f))
 
 static const char shader[] =
 "cbuffer C : register(b0) { float2 src; float2 tex; float2 dst; float2 org; float crt; float k; float over; float lines; float4 note; };\n"
@@ -100,6 +99,8 @@ static ID3DBlob *compile(const char *entry, const char *target)
     return code;
 }
 
+static float lines = 224;                /* of the game's own picture */
+
 static bool target(void)
 {
     ID3D11Texture2D *back;
@@ -109,7 +110,7 @@ static bool target(void)
     return rtv != NULL;
 }
 
-bool video_init(void *hwnd)
+bool video_init(void *hwnd, int game_lines)
 {
     static const D3D_DRIVER_TYPE kinds[] = {D3D_DRIVER_TYPE_HARDWARE, D3D_DRIVER_TYPE_WARP};
     IDXGIFactory2 *fac = NULL;
@@ -134,6 +135,7 @@ bool video_init(void *hwnd)
     }
     IDXGIDevice_Release(dxdev);
     if (!fac) return false;
+    lines = (float)game_lines;
     GetClientRect(hwnd, &r);
     win_w = r.right;
     win_h = r.bottom;
@@ -219,7 +221,7 @@ void video_draw(const VideoOptions *o, bool vsync)
     D3D11_VIEWPORT vp = {0, 0, (float)win_w, (float)win_h, 0, 1};
     float c[16] = {0}, h = (float)win_h, w, shape;
     if (!rtv || pic_w < 1) return;
-    shape = !o->tv_shape ? pic_w / pic_h : pic_world ? pic_w / pic_h * PIXEL_SHAPE : 4.0f / 3.0f;
+    shape = !o->tv_shape ? pic_w / pic_h : pic_world ? pic_w / pic_h * ((4.0f / 3.0f) / (320.0f / lines)) : 4.0f / 3.0f;
     if (h * shape > (float)win_w) h = (float)win_w / shape;
     if (o->integer && h >= pic_h) h = (float)(int)(h / pic_h) * pic_h;
     w = h * shape;
@@ -235,7 +237,7 @@ void video_draw(const VideoOptions *o, bool vsync)
     c[9] = (float)pic_k;
     c[10] = (float)over_h;
     c[11] = pic_h;
-    if (pic_world) for (c[11] = 224; c[11] * 1.5f < pic_h;) c[11] *= 2;
+    if (pic_world) for (c[11] = lines; c[11] * 1.5f < pic_h;) c[11] *= 2;
     c[12] = c[13] = (float)VIDEO_NOTE_AT(win_h);
     c[14] = (float)note_w;
     c[15] = (float)note_h;

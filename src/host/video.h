@@ -12,7 +12,7 @@ typedef struct {
     bool integer;            /* whole multiples of the picture's lines only */
 } VideoOptions;
 
-bool video_init(void *hwnd);
+bool video_init(void *hwnd, int game_lines);             /* game_lines: how many the game's own picture has */
 void video_resize(int w, int h);
 /* 0xffRRGGBB, pitch in pixels; k: how many of its pixels, each way, make one of the game's. world: the picture has
  * pixels of a television's shape however wide it is (else it is a whole screen, 4:3). */

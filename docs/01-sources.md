@@ -22,7 +22,8 @@ of Urban Strike and BattleTech, so the last two anchors rest on the wider pictur
 * Both DOS games run in DOSBox-X from the files at hand: 320x200, 256 colours. `JUNGLE.DAT`, `JUNGLE.EXE` and
   `HMIDRV.386` are identical on the Jungle Strike CD and on the Desert/Jungle double CD, so either disc serves.
 * The floppy release of Desert Strike shows a code-wheel question at the start; its `DESERT.DAT` differs from the CD's.
-* Jungle Strike's CD carries its briefings as films (`*.GDV`, 12 frames a second, three sizes) and as sound (`*.RAW`).
+* Jungle Strike's CD carries its briefings as films (`*.GDV`, 12 frames a second) and as sound (`*.RAW`). Each film is there three
+  times: Q 160 pixels wide, V 320 wide in 256 colours (what the game asks for), S 640 wide in 15-bit colour (what is played here).
   Started from a hard disk without its CD it stops with "Not running from CD-ROM".
 * The Amiga CD32 Jungle Strike is a 7 MB data track of the AGA version's files. Not yet run.
 * Urban Strike has no DOS or Amiga version among the sources: Genesis, SNES and Game Gear only.

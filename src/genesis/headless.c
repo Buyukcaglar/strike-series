@@ -149,7 +149,7 @@ int main(int argc, char **argv)
             steps_at = (uint32_t)strtoul(argv[++a], &te, 10);
             steps_dir = te + 1;
             view_init();
-            view_shape(16.0 / 9 / VIEW_PIXEL_SHAPE);
+            view_shape(16.0 / 9 / ((4.0 / 3.0) / (320.0 / 224.0)));
         }
         else if (!strcmp(argv[a], "--zoom")) view_opt.zoom = atoi(argv[++a]);
         else if (!strcmp(argv[a], "--trace")) { tfrom = (uint32_t)strtoul(argv[++a], &te, 10); tto = (uint32_t)strtoul(te + 1, &te, 10); tfile = te + 1; }

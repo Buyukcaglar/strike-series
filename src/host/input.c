@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 /* input.c - see input.h. */
 #include <string.h>
-#include "genesis.h"
+#include "pad.h"
 #include "input.h"
 
 #define NB "\xc2\xa0"                            /* a blank inside a cap */
@@ -18,26 +18,39 @@ static const uint16_t bit[ACT_COUNT] = {PAD_UP, PAD_DOWN, PAD_LEFT, PAD_RIGHT, P
 static const char *const name[ACT_COUNT] = {"up", "down", "left", "right", "a", "b", "c", "x", "y", "z", "mode", "start", "panel"};
 
 typedef struct { int key, pad; } Bind;
+#define ARROWS {SDL_SCANCODE_UP, BT(DPAD_UP)}, {SDL_SCANCODE_DOWN, BT(DPAD_DOWN)}, {SDL_SCANCODE_LEFT, BT(DPAD_LEFT)}, {SDL_SCANCODE_RIGHT, BT(DPAD_RIGHT)}
 static const Bind common[ACT_COUNT] = {          /* A, B, C lie in a row as on the Genesis' own controller */
-    {SDL_SCANCODE_UP, BT(DPAD_UP)}, {SDL_SCANCODE_DOWN, BT(DPAD_DOWN)}, {SDL_SCANCODE_LEFT, BT(DPAD_LEFT)}, {SDL_SCANCODE_RIGHT, BT(DPAD_RIGHT)},
+    ARROWS,
     {SDL_SCANCODE_Z, BT(WEST)}, {SDL_SCANCODE_X, BT(SOUTH)}, {SDL_SCANCODE_C, BT(EAST)},
     {SDL_SCANCODE_A, BT(LEFT_SHOULDER)}, {SDL_SCANCODE_S, BT(NORTH)}, {SDL_SCANCODE_D, BT(RIGHT_SHOULDER)},
     {NONE, NONE}, {SDL_SCANCODE_RETURN, BT(START)}, {NONE, BT(BACK)}};
+
+static const Bind dos[ACT_COUNT] = {             /* the keys are the DOS games' own */
+    ARROWS,
+    {SDL_SCANCODE_Z, BT(WEST)}, {SDL_SCANCODE_X, BT(SOUTH)}, {SDL_SCANCODE_C, BT(EAST)},
+    {SDL_SCANCODE_LCTRL, BT(LEFT_SHOULDER)}, {SDL_SCANCODE_TAB, BT(NORTH)}, {SDL_SCANCODE_F3, BT(RIGHT_SHOULDER)},
+    {SDL_SCANCODE_ESCAPE, BT(LEFT_STICK)}, {SDL_SCANCODE_SPACE, BT(START)}, {NONE, BT(BACK)}};
 
 #define DIRECTIONS "Up", "Down", "Left", "Right"
 #define STRIKE6 "Hellfires (A)", "Hydras (B)", "Guns (C)"
 #define STRIKE "Hellfires, jink (A)", "Hydras (B)", "Guns (C)"
 #define WEAPONS "The game's own options can exchange the\nweapons of A, B and C."
 #define SIX "With JOYSTICK: 3 BUTTON in the game's own options\nthe Hellfire button does this instead."
+#define DOS "Hellfires", "Hydras", "Guns", "Jink", "Map", "Mission status", "The game's options", "Skip, leave the map"
+#define DOS_ABOUT [ACT_X] = "Hold it and press left or right to slide sideways.", [ACT_Y] = "The cockpit's map. From there F2 and F3 show the\nmissions and their state.", \
+    [ACT_MODE] = "Sounds, and the end of the game. It is simplest to\nchange the keys here and not there."
 static const struct Game {
     const char *id, *label[ACT_COUNT], *about[ACT_COUNT];
+    const Bind *bind;                            /* NULL: common */
 } game[] = {                                     /* from the games' options and their reading of the controller */
     {"urban", {DIRECTIONS, STRIKE6, "Jink (X)", "Release load (Y)", "Button Z", "Mode", "Start"},
      {[ACT_A] = WEAPONS, [ACT_B] = WEAPONS, [ACT_C] = WEAPONS, [ACT_X] = SIX, [ACT_Y] = SIX, [ACT_Z] = "The game has no use for it that is known.", [ACT_MODE] = "The game has no use for it that is known."}},
     {"desert-gen", {DIRECTIONS, STRIKE, [ACT_START] = "Start"}, {[ACT_A] = WEAPONS, [ACT_B] = WEAPONS, [ACT_C] = WEAPONS}},
     {"jungle-gen", {DIRECTIONS, STRIKE, [ACT_START] = "Start"}, {[ACT_A] = WEAPONS, [ACT_B] = WEAPONS, [ACT_C] = WEAPONS}},
     {"battletech", {DIRECTIONS, "Weapon A", "Weapon B", "Weapon C", [ACT_START] = "Start"}, {0}},
-    {"", {DIRECTIONS, "Button A", "Button B", "Button C", "Button X", "Button Y", "Button Z", "Mode", "Start"}, {0}}};
+    {"desert", {DIRECTIONS, DOS}, {DOS_ABOUT}, dos},
+    {"jungle", {DIRECTIONS, DOS}, {DOS_ABOUT}, dos},
+    {"", {DIRECTIONS, "Button A", "Button B", "Button C", "Button X", "Button Y", "Button Z", "Mode", "Start"}, {0}, NULL}};
 
 static const struct Game *now = &game[SDL_arraysize(game) - 1];
 static Bind bind[ACT_COUNT];
@@ -48,7 +61,7 @@ static bool resting[2];
 
 void input_defaults(void)
 {
-    memcpy(bind, common, sizeof bind);
+    memcpy(bind, now->bind ? now->bind : common, sizeof bind);
     input_stick = STICK_LEFT;
 }
 
@@ -175,7 +188,7 @@ void input_wait(int act, SDL_Gamepad *const *pads, int count)
 
 int input_waiting(void) { return waiting; }
 
-static bool reserved(int key)
+bool input_reserved(int key)
 {
     return key == SDL_SCANCODE_F1 || (key >= SDL_SCANCODE_F6 && key <= SDL_SCANCODE_F10) || key == SDL_SCANCODE_P ||
            key == SDL_SCANCODE_LGUI || key == SDL_SCANCODE_RGUI || key == SDL_SCANCODE_PRINTSCREEN;
@@ -197,7 +210,7 @@ int input_catch(const SDL_Event *e)
     if (e->type == SDL_EVENT_KEY_DOWN) {
         int key = (int)e->key.scancode;
         if (key == SDL_SCANCODE_ESCAPE) { waiting = NONE; return 2; }
-        if (e->key.repeat || waiting == ACT_PANEL || reserved(key) || key == SDL_SCANCODE_UNKNOWN) return -1;
+        if (e->key.repeat || waiting == ACT_PANEL || input_reserved(key) || key == SDL_SCANCODE_UNKNOWN) return -1;
         for (i = 0; i < ACT_COUNT; i++) if (i != waiting && bind[i].key == key) bind[i].key = bind[waiting].key;
         bind[waiting].key = key;
         waiting = NONE;

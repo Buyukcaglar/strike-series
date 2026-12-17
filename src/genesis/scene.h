@@ -8,6 +8,14 @@
 
 #include <stdbool.h>
 #include <stdint.h>
+#include "genesis.h"
+
+/* for view.c */
+#define SCENE_PIC_W vdp_pic_w
+#define SCENE_PIC_H vdp_pic_h
+#define SCENE_FRAME gen_frame_no
+enum { SCENE_JUMP = 12 };                /* the camera's way in a tick that is still a movement */
+enum { SCENE_SLOW = 4 };                 /* frames: the longest tick that is drawn in steps */
 
 #define SCENE_VIEW 512                   /* a view's side */
 #define SCENE_VIEWS 30
@@ -67,6 +75,7 @@ bool scene_view(SceneView *v);           /* between gen_borrow and gen_return: f
 void scene_frame(void);                  /* after every frame, before anything is shown: the game's defaults we change */
 
 /* ---- scene.c */
+void scene_start(void);                  /* from now on every tick is taken (view.c) */
 /* The kept map for this place, or one to fill (*found false). */
 SceneMap *scene_map(int x, int y, uint32_t key, bool *found);
 /* Finds where the things of s were in prev. */

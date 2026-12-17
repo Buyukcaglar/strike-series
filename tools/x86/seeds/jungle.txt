@@ -1,0 +1,1423 @@
+# elsewhere or changed: 17ce:0020
+# elsewhere or changed: 17ce:0040
+# elsewhere or changed: 17ce:0060
+# elsewhere or changed: 17ce:0080
+# elsewhere or changed: 17ce:00a0
+# elsewhere or changed: 17ce:00c0
+# elsewhere or changed: 17ce:00e0
+# elsewhere or changed: 17ce:0180
+# elsewhere or changed: 17ce:01a0
+# elsewhere or changed: 17ce:01c0
+# elsewhere or changed: 17ce:01e0
+# elsewhere or changed: 17ce:0200
+# elsewhere or changed: 17ce:0300
+# elsewhere or changed: 17ce:0360
+# elsewhere or changed: 17ce:0380
+# elsewhere or changed: 17ce:03a0
+# elsewhere or changed: 17ce:03c0
+# elsewhere or changed: 17ce:03e0
+# elsewhere or changed: 17ce:0400
+# elsewhere or changed: 17ce:0560
+# elsewhere or changed: 17ce:05e0
+# elsewhere or changed: 17ce:0600
+# elsewhere or changed: 17ce:0620
+# elsewhere or changed: 17ce:0700
+# elsewhere or changed: 17ce:0740
+# elsewhere or changed: 17ce:0780
+# elsewhere or changed: 17ce:07a0
+# elsewhere or changed: 17ce:07c0
+# elsewhere or changed: 17ce:07e0
+# elsewhere or changed: 17ce:0800
+# elsewhere or changed: 17ce:09e0
+# elsewhere or changed: 17ce:0ae0
+# elsewhere or changed: 17ce:0be0
+# elsewhere or changed: 17ce:0c00
+# elsewhere or changed: 17ce:0ce0
+# elsewhere or changed: 17ce:0de0
+# elsewhere or changed: 17ce:0e00
+# elsewhere or changed: 17ce:0e40
+# elsewhere or changed: 17ce:0e60
+# elsewhere or changed: 17ce:0f00
+# elsewhere or changed: 17ce:0f20
+# elsewhere or changed: 17ce:0f80
+# elsewhere or changed: 17ce:0fc0
+# elsewhere or changed: 17ce:0fe0
+# elsewhere or changed: 17ce:1000
+# elsewhere or changed: 17ce:1020
+# elsewhere or changed: 17ce:1060
+# elsewhere or changed: 17ce:10e0
+# elsewhere or changed: 17ce:11a0
+# elsewhere or changed: 17ce:11e0
+# elsewhere or changed: 17ce:1260
+# elsewhere or changed: 17ce:12e0
+# elsewhere or changed: 17ce:13c0
+# elsewhere or changed: 17ce:13e0
+# elsewhere or changed: 17ce:14e0
+# elsewhere or changed: 17ce:15e0
+# elsewhere or changed: 17ce:16e0
+# elsewhere or changed: 17ce:1700
+# elsewhere or changed: 17ce:1780
+# elsewhere or changed: 17ce:17e0
+# elsewhere or changed: 17ce:1800
+# elsewhere or changed: 17ce:1820
+# elsewhere or changed: 17ce:19e0
+# elsewhere or changed: 17ce:1a60
+# elsewhere or changed: 17ce:1ae0
+# elsewhere or changed: 17ce:1b80
+# elsewhere or changed: 17ce:1be0
+# elsewhere or changed: 17ce:1c00
+# elsewhere or changed: 17ce:1de0
+# elsewhere or changed: 17ce:1e00
+# elsewhere or changed: 17ce:1e20
+# elsewhere or changed: 17ce:1e80
+# elsewhere or changed: 17ce:1ee0
+# elsewhere or changed: 17ce:1f00
+# elsewhere or changed: 17ce:1f20
+# elsewhere or changed: 17ce:1f40
+# elsewhere or changed: 17ce:1f60
+# elsewhere or changed: 17ce:1f80
+# elsewhere or changed: 17ce:1fa0
+# elsewhere or changed: 17ce:1fc0
+# elsewhere or changed: 17ce:1fe0
+# elsewhere or changed: 17ce:2000
+# elsewhere or changed: 17ce:2010
+# elsewhere or changed: 17ce:2020
+# elsewhere or changed: 17ce:2030
+# elsewhere or changed: 17ce:2040
+# elsewhere or changed: 17ce:2050
+# elsewhere or changed: 17ce:2060
+# elsewhere or changed: 17ce:2070
+# elsewhere or changed: 17ce:2080
+# elsewhere or changed: 17ce:2090
+# elsewhere or changed: 17ce:20a0
+# elsewhere or changed: 17ce:20b0
+# elsewhere or changed: 17ce:20c0
+# elsewhere or changed: 17ce:20d0
+# elsewhere or changed: 17ce:20e0
+# elsewhere or changed: 17ce:20f0
+# elsewhere or changed: 17ce:2100
+# elsewhere or changed: 17ce:2110
+# elsewhere or changed: 17ce:2120
+# elsewhere or changed: 17ce:2130
+# elsewhere or changed: 17ce:2150
+# elsewhere or changed: 17ce:2180
+# elsewhere or changed: 17ce:2190
+# elsewhere or changed: 17ce:21c0
+# elsewhere or changed: 17ce:21d0
+# elsewhere or changed: 17ce:21e0
+# elsewhere or changed: 17ce:21f0
+# elsewhere or changed: 17ce:2200
+# elsewhere or changed: 17ce:2220
+# elsewhere or changed: 17ce:2250
+# elsewhere or changed: 17ce:2280
+# elsewhere or changed: 17ce:22a0
+# elsewhere or changed: 17ce:22b0
+# elsewhere or changed: 17ce:22c0
+# elsewhere or changed: 17ce:22f0
+# elsewhere or changed: 17ce:2300
+# elsewhere or changed: 17ce:2330
+# elsewhere or changed: 17ce:2360
+# elsewhere or changed: 17ce:2370
+# elsewhere or changed: 17ce:2380
+# elsewhere or changed: 17ce:23c0
+# elsewhere or changed: 17ce:23e0
+# elsewhere or changed: 17ce:23f0
+# elsewhere or changed: 17ce:2400
+# elsewhere or changed: 17ce:2410
+# elsewhere or changed: 17ce:2420
+# elsewhere or changed: 17ce:2430
+# elsewhere or changed: 17ce:24f0
+# elsewhere or changed: 17ce:2500
+# elsewhere or changed: 17ce:2510
+# elsewhere or changed: 17ce:2540
+# elsewhere or changed: 17ce:2550
+# elsewhere or changed: 17ce:2570
+# elsewhere or changed: 17ce:2580
+# elsewhere or changed: 17ce:25c0
+# elsewhere or changed: 17ce:25e0
+# elsewhere or changed: 17ce:25f0
+# elsewhere or changed: 17ce:2600
+# elsewhere or changed: 17ce:2630
+# elsewhere or changed: 17ce:2660
+# elsewhere or changed: 17ce:2670
+# elsewhere or changed: 17ce:26c0
+# elsewhere or changed: 17ce:2700
+# elsewhere or changed: 17ce:2720
+# elsewhere or changed: 17ce:2740
+# elsewhere or changed: 17ce:2760
+# elsewhere or changed: 17ce:2770
+# elsewhere or changed: 17ce:2780
+# elsewhere or changed: 17ce:27c0
+# elsewhere or changed: 17ce:27e0
+# elsewhere or changed: 17ce:27f0
+# elsewhere or changed: 17ce:2800
+# elsewhere or changed: 17ce:2810
+# elsewhere or changed: 17ce:2830
+# elsewhere or changed: 17ce:2840
+# elsewhere or changed: 17ce:2860
+# elsewhere or changed: 17ce:2880
+# elsewhere or changed: 17ce:28c0
+# elsewhere or changed: 17ce:28e0
+# elsewhere or changed: 17ce:28f0
+# elsewhere or changed: 17ce:2930
+# elsewhere or changed: 17ce:2940
+# elsewhere or changed: 17ce:2950
+# elsewhere or changed: 17ce:2960
+# elsewhere or changed: 17ce:2980
+# elsewhere or changed: 17ce:29c0
+# elsewhere or changed: 17ce:29f0
+# elsewhere or changed: 17ce:2a00
+# elsewhere or changed: 17ce:2a80
+# elsewhere or changed: 17ce:2a90
+# elsewhere or changed: 17ce:2aa0
+# elsewhere or changed: 17ce:2ab0
+# elsewhere or changed: 17ce:2ac0
+# elsewhere or changed: 17ce:2b00
+# elsewhere or changed: 17ce:2b30
+# elsewhere or changed: 17ce:2b70
+# elsewhere or changed: 17ce:2b80
+# elsewhere or changed: 17ce:2bc0
+# elsewhere or changed: 17ce:2be0
+# elsewhere or changed: 17ce:2bf0
+# elsewhere or changed: 17ce:2c00
+# elsewhere or changed: 17ce:2c10
+# elsewhere or changed: 17ce:2c30
+# elsewhere or changed: 17ce:2c40
+# elsewhere or changed: 17ce:2c60
+# elsewhere or changed: 17ce:2c70
+# elsewhere or changed: 17ce:2c80
+# elsewhere or changed: 17ce:2cb0
+# elsewhere or changed: 17ce:2cc0
+# elsewhere or changed: 17ce:2cd0
+# elsewhere or changed: 17ce:2ce0
+# elsewhere or changed: 17ce:2cf0
+# elsewhere or changed: 17ce:2d00
+# elsewhere or changed: 17ce:2d30
+# elsewhere or changed: 17ce:2d40
+# elsewhere or changed: 17ce:2d60
+# elsewhere or changed: 17ce:2d70
+# elsewhere or changed: 17ce:2d80
+# elsewhere or changed: 17ce:2dc0
+# elsewhere or changed: 17ce:2dd0
+# elsewhere or changed: 17ce:2de0
+# elsewhere or changed: 17ce:2df0
+# elsewhere or changed: 17ce:2e00
+# elsewhere or changed: 17ce:2e10
+# elsewhere or changed: 17ce:2e30
+# elsewhere or changed: 17ce:2e60
+# elsewhere or changed: 17ce:2e70
+# elsewhere or changed: 17ce:2e80
+# elsewhere or changed: 17ce:2e90
+# elsewhere or changed: 17ce:2ea0
+# elsewhere or changed: 17ce:2ec0
+# elsewhere or changed: 17ce:2ee0
+# elsewhere or changed: 17ce:2ef0
+# elsewhere or changed: 17ce:2f00
+# elsewhere or changed: 17ce:2f10
+# elsewhere or changed: 17ce:2f20
+# elsewhere or changed: 17ce:2f30
+# elsewhere or changed: 17ce:2f40
+# elsewhere or changed: 17ce:2f50
+# elsewhere or changed: 17ce:2f60
+# elsewhere or changed: 17ce:2f70
+# elsewhere or changed: 17ce:2f80
+# elsewhere or changed: 17ce:2f90
+# elsewhere or changed: 17ce:2fa0
+# elsewhere or changed: 17ce:2fb0
+# elsewhere or changed: 17ce:2fc0
+# elsewhere or changed: 17ce:2fd0
+# elsewhere or changed: 17ce:2fe0
+# elsewhere or changed: 17ce:2ff0
+# elsewhere or changed: 30a5:0000
+# elsewhere or changed: 30a5:0003
+# elsewhere or changed: 30a5:0126
+# elsewhere or changed: 30a5:012c
+# elsewhere or changed: 30a5:0199
+# elsewhere or changed: 30a5:019d
+# elsewhere or changed: 30a5:019e
+# elsewhere or changed: 30a5:01a1
+# elsewhere or changed: 30a5:01a2
+# elsewhere or changed: 30a5:01bd
+# elsewhere or changed: 30a5:01ee
+# elsewhere or changed: 30a5:01f1
+# elsewhere or changed: 30a5:0205
+# elsewhere or changed: 30a5:0207
+# elsewhere or changed: 30a5:0216
+# elsewhere or changed: 30a5:021d
+# elsewhere or changed: 30a5:022b
+# elsewhere or changed: 30a5:0235
+# elsewhere or changed: 30a5:0238
+# elsewhere or changed: 30a5:0285
+# elsewhere or changed: 30a5:0296
+# elsewhere or changed: 30a5:0298
+# elsewhere or changed: 30a5:029b
+# elsewhere or changed: 30a5:029e
+# elsewhere or changed: 30a5:02a0
+# elsewhere or changed: 30a5:02a1
+# elsewhere or changed: 30a5:02ac
+# elsewhere or changed: 30a5:02bc
+# elsewhere or changed: 30a5:02c6
+# elsewhere or changed: 30a5:02c7
+# elsewhere or changed: 30a5:02d3
+# elsewhere or changed: 30a5:02d7
+# elsewhere or changed: 30a5:02da
+# elsewhere or changed: 30a5:02e4
+# elsewhere or changed: 30a5:02e5
+# elsewhere or changed: 30a5:0324
+# elsewhere or changed: 30a5:032a
+# elsewhere or changed: 30a5:0337
+# elsewhere or changed: 30a5:033e
+# elsewhere or changed: 30a5:0343
+# elsewhere or changed: 30a5:034c
+# elsewhere or changed: 30a5:0375
+# elsewhere or changed: 30a5:038b
+# elsewhere or changed: 30a5:038c
+# elsewhere or changed: 30a5:0397
+# elsewhere or changed: 30a5:03c2
+# elsewhere or changed: 30a5:03df
+# elsewhere or changed: 30a5:0407
+# elsewhere or changed: 30a5:041e
+# elsewhere or changed: 30a5:0424
+# elsewhere or changed: 30a5:0428
+# elsewhere or changed: 30a5:04d1
+# elsewhere or changed: 30a5:04d8
+# elsewhere or changed: 30a5:04e1
+# elsewhere or changed: 30a5:04e8
+# elsewhere or changed: 30a5:04ea
+# elsewhere or changed: 30a5:04ef
+# elsewhere or changed: 30a5:051d
+# elsewhere or changed: 30a5:0532
+# elsewhere or changed: 30a5:0535
+# elsewhere or changed: 30a5:053a
+# elsewhere or changed: 30a5:0540
+# elsewhere or changed: 30a5:0563
+# elsewhere or changed: 30a5:056a
+# elsewhere or changed: 30a5:057a
+# elsewhere or changed: 30a5:057d
+# elsewhere or changed: 30a5:05a7
+# elsewhere or changed: 30a5:05a8
+# elsewhere or changed: 30a5:05b9
+# elsewhere or changed: 30a5:05bd
+# elsewhere or changed: 30a5:05c3
+# elsewhere or changed: 30a5:05d4
+# elsewhere or changed: 30a5:05da
+# elsewhere or changed: 30a5:05db
+# elsewhere or changed: 30a5:05e2
+# elsewhere or changed: 30a5:05ef
+# elsewhere or changed: 30a5:05f9
+# elsewhere or changed: 30a5:0601
+# elsewhere or changed: 30a5:060a
+# elsewhere or changed: 30a5:0615
+# elsewhere or changed: 30a5:0623
+# elsewhere or changed: 30a5:0624
+# elsewhere or changed: 30a5:0628
+# elsewhere or changed: 30a5:062e
+# elsewhere or changed: 30a5:0633
+# elsewhere or changed: 30a5:0638
+# elsewhere or changed: 30a5:063e
+# elsewhere or changed: 30a5:064c
+# elsewhere or changed: 30a5:065d
+# elsewhere or changed: 30a5:0662
+# elsewhere or changed: 30a5:0703
+# elsewhere or changed: 30a5:0732
+# elsewhere or changed: 30a5:073d
+# elsewhere or changed: 30a5:07f0
+# elsewhere or changed: 30a5:083f
+# elsewhere or changed: 30a5:084b
+# elsewhere or changed: 30a5:0857
+# elsewhere or changed: 30a5:0860
+# elsewhere or changed: 30a5:086c
+# elsewhere or changed: 30a5:0876
+# elsewhere or changed: 30a5:087f
+# elsewhere or changed: 30a5:0888
+# elsewhere or changed: 30a5:0891
+# elsewhere or changed: 30a5:089a
+# elsewhere or changed: 30a5:089c
+# elsewhere or changed: 30a5:08af
+# elsewhere or changed: 30a5:08b9
+# elsewhere or changed: 30a5:08bc
+# elsewhere or changed: 30a5:08bd
+# elsewhere or changed: 30a5:08bf
+# elsewhere or changed: 30a5:08c3
+# elsewhere or changed: 30a5:08c6
+# elsewhere or changed: 30a5:08c7
+# elsewhere or changed: 30a5:08c9
+# elsewhere or changed: 30a5:08ce
+# elsewhere or changed: 30a5:08d9
+# elsewhere or changed: 30a5:08ec
+# elsewhere or changed: 30a5:08ef
+# elsewhere or changed: 30a5:08f5
+# elsewhere or changed: 30a5:08fb
+# elsewhere or changed: 30a5:0902
+# elsewhere or changed: 30a5:0906
+# elsewhere or changed: 30a5:090c
+# elsewhere or changed: 30a5:0912
+# elsewhere or changed: 30a5:091b
+# elsewhere or changed: 30a5:0929
+# elsewhere or changed: 30a5:092e
+# elsewhere or changed: 30a5:0934
+# elsewhere or changed: 5654:0000
+# elsewhere or changed: 5654:0003
+# elsewhere or changed: 5654:0006
+# elsewhere or changed: 5654:00ba
+# elsewhere or changed: 5654:00c4
+# elsewhere or changed: 5654:00cf
+# elsewhere or changed: 5654:00d5
+# elsewhere or changed: 5654:00e0
+# elsewhere or changed: 5654:00f1
+# elsewhere or changed: 5654:0101
+# elsewhere or changed: 5654:0102
+# elsewhere or changed: 5654:010e
+# elsewhere or changed: 5654:0112
+# elsewhere or changed: 5654:0118
+# elsewhere or changed: 5654:0121
+# elsewhere or changed: 5654:0126
+# elsewhere or changed: 5654:012c
+# elsewhere or changed: 5654:0199
+# elsewhere or changed: 5654:019d
+# elsewhere or changed: 5654:019e
+# elsewhere or changed: 5654:01a1
+# elsewhere or changed: 5654:01a2
+# elsewhere or changed: 5654:01bd
+# elsewhere or changed: 5654:01ee
+# elsewhere or changed: 5654:01f1
+# elsewhere or changed: 5654:0205
+# elsewhere or changed: 5654:0207
+# elsewhere or changed: 5654:0216
+# elsewhere or changed: 5654:021d
+# elsewhere or changed: 5654:0298
+# elsewhere or changed: 5654:029b
+# elsewhere or changed: 5654:029e
+# elsewhere or changed: 5654:02a0
+# elsewhere or changed: 5654:02a1
+# elsewhere or changed: 5654:02ac
+# elsewhere or changed: 5654:02bc
+# elsewhere or changed: 5654:02c6
+# elsewhere or changed: 5654:02c7
+# elsewhere or changed: 5654:02d3
+# elsewhere or changed: 5654:02d7
+# elsewhere or changed: 5654:02da
+# elsewhere or changed: 5654:02e4
+# elsewhere or changed: 5654:02e5
+# elsewhere or changed: 5654:0324
+# elsewhere or changed: 5654:032a
+# elsewhere or changed: 5654:0337
+# elsewhere or changed: 5654:0343
+# elsewhere or changed: 5654:034c
+# elsewhere or changed: 5654:0375
+# elsewhere or changed: 5654:038b
+# elsewhere or changed: 5654:038c
+# elsewhere or changed: 5654:0397
+# elsewhere or changed: 5654:03ad
+# elsewhere or changed: 5654:03c2
+# elsewhere or changed: 5654:03df
+# elsewhere or changed: 5654:0407
+# elsewhere or changed: 5654:041e
+# elsewhere or changed: 5654:0428
+# elsewhere or changed: 5654:04d1
+# elsewhere or changed: 5654:04d8
+# elsewhere or changed: 5654:04e8
+# elsewhere or changed: 5654:04ef
+# elsewhere or changed: 5654:051d
+# elsewhere or changed: 5654:0532
+# elsewhere or changed: 5654:0535
+# elsewhere or changed: 5654:053a
+# elsewhere or changed: 5654:0540
+# elsewhere or changed: 5654:0563
+# elsewhere or changed: 5654:057a
+# elsewhere or changed: 5654:05a7
+# elsewhere or changed: 5654:083f
+# elsewhere or changed: 5654:084b
+# elsewhere or changed: 5654:0857
+# elsewhere or changed: 5654:0860
+# elsewhere or changed: 5654:086c
+# elsewhere or changed: 5654:0876
+# elsewhere or changed: 5654:087f
+# elsewhere or changed: 5654:0888
+# elsewhere or changed: 5654:0891
+# elsewhere or changed: 5654:089a
+# elsewhere or changed: 5654:089c
+# elsewhere or changed: 5654:08af
+# elsewhere or changed: 5654:08b9
+# elsewhere or changed: 5654:08bc
+# elsewhere or changed: 5654:08bd
+# elsewhere or changed: 5654:08bf
+# elsewhere or changed: 5654:08c3
+# elsewhere or changed: 5654:08c6
+# elsewhere or changed: 5654:08c7
+# elsewhere or changed: 5654:08c9
+# elsewhere or changed: 5654:08ce
+# elsewhere or changed: 5654:08d9
+# elsewhere or changed: 5654:08ec
+# elsewhere or changed: 5654:08ef
+# elsewhere or changed: 5654:08f5
+# elsewhere or changed: 5654:08fb
+# elsewhere or changed: 5654:0902
+# elsewhere or changed: 5654:0906
+# elsewhere or changed: 5654:090c
+# elsewhere or changed: 5654:0912
+# elsewhere or changed: 5654:091b
+# elsewhere or changed: 5654:0929
+# elsewhere or changed: 5654:092e
+# elsewhere or changed: 5654:0934
+0000:012b
+0000:012f
+0000:0136
+0000:015e
+0000:017a
+0000:018d
+0000:01ae
+0000:01b6
+0000:01ba
+0000:01da
+0000:01f6
+0000:021d
+0000:0260
+0000:0269
+0000:0276
+0000:0290
+0000:02e1
+0000:02f2
+0000:0303
+0000:0314
+0000:0340
+0000:0358
+0000:0365
+0000:0373
+0000:03cb
+0000:0460
+0000:046a
+0000:0476
+0000:0478
+0000:047c
+0000:0487
+0000:04b9
+0000:04bd
+0000:04bf
+0000:04c1
+0000:04c5
+0000:04c8
+0000:04cc
+0000:04d8
+0000:04da
+0000:04de
+0000:04e4
+0000:04e6
+0000:04ea
+0000:04f2
+0000:04f4
+0000:04f8
+0000:0511
+0000:055a
+0000:0562
+0000:0564
+0000:0568
+0000:0571
+0000:0592
+0000:059d
+0000:05a7
+0000:05ae
+0000:080b
+0000:080f
+0000:0815
+0000:081b
+0000:081e
+0000:0825
+0000:082a
+0000:082d
+0000:0833
+0000:091e
+0000:0927
+0000:0931
+0000:0939
+0000:094f
+0000:0957
+0000:096d
+0000:09b3
+0000:09b7
+0000:09bd
+0000:09c0
+0000:09c3
+0000:09c7
+0000:09cc
+0000:09cf
+0000:09d5
+0000:09dd
+0000:09df
+0000:09e3
+0000:0a13
+0000:0a17
+0000:0a1b
+0000:0a1f
+0000:0a38
+0000:0a4d
+0000:0a51
+0000:0a64
+0000:0a66
+0000:0ad1
+0000:0adf
+0000:0ae4
+0000:0aec
+0000:0aee
+0000:0af2
+0000:0af5
+0000:0afa
+0000:0b02
+0000:0b04
+0000:0b08
+0000:0b0e
+0000:0b27
+0000:0b3a
+0000:0b4d
+0000:0b65
+0000:0b97
+0000:0b9c
+0000:0ba8
+0000:0bac
+0000:0bb0
+0000:0bc1
+0000:0c1e
+0000:0c22
+0000:0c26
+0000:0cc2
+0000:0d2a
+0000:0e45
+0000:0e54
+0000:0e58
+0000:0e5c
+0000:0e66
+0000:0e6b
+0000:0e70
+0000:0e7e
+0000:0e86
+0000:0e93
+0000:0ea7
+0000:0ead
+0000:0eb2
+0000:0eb4
+0000:0eba
+0000:0ebe
+0000:0ec2
+0000:0ecb
+0000:0ee4
+0000:0eec
+0000:0ef0
+0000:0ef2
+0000:0ef6
+0000:0f02
+0000:0f06
+0000:0f09
+0000:0f0a
+0000:0f0e
+0000:0f16
+0000:0f1a
+0000:0f20
+0000:0f26
+0000:0f34
+0000:0f47
+0000:0f49
+0000:0f4d
+0000:0f71
+0000:0f77
+0000:0f94
+0000:0f96
+0000:0fa1
+0000:0fb7
+0000:0fb9
+0000:0fbd
+0000:0fcc
+0000:0fce
+0000:0fd2
+0000:0fd5
+0000:0ff0
+0000:0ff4
+0000:0ff8
+0000:0ff9
+0000:1006
+0000:100e
+0000:1039
+0000:104e
+0000:1052
+0000:1058
+0000:105c
+0000:1065
+0000:108c
+0000:1099
+0000:10bb
+0000:10c3
+0000:1106
+0000:110c
+0000:112a
+0000:11ef
+0000:1220
+0000:122d
+0000:123b
+0000:12f9
+0000:130c
+0000:16ec
+0000:170f
+0000:1716
+0000:18c0
+0000:18c7
+0000:18d5
+0000:18d8
+0000:18df
+0000:18e5
+0000:18f0
+0000:18f7
+0000:18fd
+0000:1900
+0000:1902
+0000:1918
+0000:191d
+0000:191e
+0000:197c
+0000:1b9d
+0000:1ba8
+0000:1bb2
+0000:1bbd
+0000:1bc8
+0000:1be4
+0000:1be9
+0000:1bf8
+0000:1c06
+0000:1c09
+0000:1c0c
+0000:1c28
+0000:1c35
+0000:1c39
+0000:1c4d
+0000:1c5d
+0000:1c5f
+0000:1c65
+0000:1c67
+0000:1c6d
+0000:1c6f
+0000:1c75
+0000:1c77
+0000:1c85
+0000:1c8b
+0000:1c8c
+0000:1c90
+0000:1c95
+0000:1c9c
+0000:1ca3
+0000:1caa
+0000:1cb2
+0000:1cb5
+0000:1cb7
+0000:1cc4
+0000:1cd1
+0000:1cdd
+0000:1cf2
+0000:1d25
+0000:1d3d
+0000:1d3e
+0000:1d47
+0000:1d50
+0000:1d7d
+0000:1d85
+0000:1d8a
+0000:1d90
+0000:1dab
+0000:1db6
+0000:1db8
+0000:1dba
+0000:1dbd
+0000:1dc4
+0000:1dd1
+0000:1dd2
+0000:1def
+0000:1dfd
+0000:1e09
+0000:1e12
+0000:1e19
+0000:1e1d
+0000:1e28
+0000:1e2d
+0000:1e2e
+0000:1e62
+0000:1e63
+0000:1e6d
+0000:1e84
+0000:1e85
+0000:207b
+0000:2089
+0000:2091
+0000:2099
+0000:209d
+0000:20a7
+0000:20b1
+0000:20b5
+0000:20bd
+0000:20c5
+0000:20dd
+0000:20df
+0000:20f6
+0000:20f8
+0000:2102
+0000:2106
+0000:210a
+0000:2111
+0000:2120
+0000:2126
+0000:2127
+0000:212c
+0000:212e
+0000:2132
+0000:2137
+0000:2139
+0000:213d
+0000:2141
+0000:2145
+0000:2147
+0000:214b
+0000:2160
+0000:216a
+0000:2175
+0000:217c
+0000:2184
+0000:218c
+0000:2194
+0000:2195
+0000:219c
+0000:219d
+0000:21a5
+0000:21b5
+0000:21b6
+0000:233f
+0000:2509
+0000:2586
+0000:258c
+0000:259f
+0000:25b1
+0000:25b8
+0000:25c0
+0000:25ca
+0000:25d8
+0000:2afd
+0000:2ef7
+0000:2efa
+0000:33d1
+0000:35a0
+0000:35ab
+0000:35b7
+0000:35c8
+0000:35d1
+0000:35ff
+0000:3e82
+0000:3e8b
+0000:3e94
+0000:3e97
+0000:3e9d
+0000:3eb1
+0000:3eb9
+0000:3ec0
+0000:3ec7
+0000:3ed1
+0000:3ee4
+0000:3ee6
+0000:3eed
+0000:3f03
+0000:3f19
+0000:3fb8
+0000:3fbb
+0000:3fc8
+0000:3fdf
+0000:4020
+0000:4066
+0000:4967
+0000:496b
+0000:4971
+0000:4974
+0000:4975
+0000:497d
+0000:4981
+0000:4982
+0000:4988
+0000:5d20
+0000:5f4e
+0000:5f5c
+0000:5f63
+0000:5f89
+0000:5f90
+0000:5f93
+0000:5fc8
+0000:6746
+0000:675a
+0000:675e
+0000:678b
+0000:678f
+0000:67be
+0000:67c1
+0000:67f6
+0000:67ff
+0000:6812
+0000:6815
+0000:6a5a
+0000:7448
+0000:744b
+0000:744f
+0000:74f7
+0000:7501
+0000:750b
+0000:7512
+0000:7518
+0000:7521
+0000:752c
+0000:7539
+0000:75e4
+0000:75fa
+0000:7629
+0000:762c
+0000:7668
+0000:788b
+0000:78e6
+0000:81ec
+0000:84a8
+0000:85a4
+0000:85cb
+0000:85d2
+0000:85d9
+0000:85e0
+0000:85e7
+0000:92b6
+0000:92df
+0000:92e2
+0000:92f1
+0000:92f4
+0000:9315
+0000:931b
+0000:9328
+0000:934a
+0000:935f
+0000:9387
+0000:939c
+0000:93ca
+0000:93da
+0000:93df
+0000:93e4
+0000:93f4
+0000:9416
+0000:94b6
+0000:94c1
+0000:94d6
+0000:94d9
+0000:94e1
+0000:94e9
+0000:94fa
+0000:94fd
+0000:950f
+0000:9520
+0000:9537
+0000:9545
+0000:9565
+0000:957c
+0000:9593
+0000:95bb
+0000:95e6
+0000:95e9
+0000:95f6
+0000:95fd
+0000:960e
+0000:961b
+0000:9622
+0000:9629
+0000:963a
+0000:965d
+0000:9664
+0000:9666
+0000:966e
+0000:9676
+0000:9678
+0000:9681
+0000:9770
+0000:9783
+0000:9796
+0000:9830
+0000:983d
+0000:9847
+0000:9867
+0000:9920
+0000:992d
+0000:9942
+0000:994e
+0000:9951
+0000:9954
+0000:9957
+0000:9b1e
+0000:9b27
+0000:9b3b
+0000:9b44
+0000:9b50
+0000:9b53
+0000:9b56
+0000:9b59
+0000:9d1f
+0000:9d55
+0000:9d6a
+0000:9d7c
+0000:9d84
+0000:9d8e
+0000:9dbd
+0000:9dbe
+0000:9de3
+0000:9de5
+0000:9e02
+0000:9e05
+0000:9e10
+0000:9e13
+0000:a020
+0000:a02e
+0000:a051
+0000:a473
+0000:a476
+0000:a479
+0000:a47c
+0000:a870
+0000:a8ae
+0000:a8bc
+0000:a8de
+0000:a8e9
+0000:a8f6
+0000:a900
+0000:ab0a
+0000:ab43
+0000:ab4e
+0000:ab78
+0000:abf6
+0000:ac0b
+0000:ac13
+0000:ac16
+0000:ac20
+0000:ad9e
+0000:add4
+0000:ae42
+0000:ae45
+0000:ae48
+0000:ae74
+0000:aea6
+0000:aead
+0000:aeb0
+0000:aedf
+0000:af4b
+0000:af8a
+0000:b501
+0000:b573
+0000:b583
+0000:b630
+0000:b80c
+0000:b81f
+0000:b855
+0000:b857
+0000:b85e
+0000:b86b
+0000:b872
+0000:b87f
+0000:b886
+0000:b893
+0000:b8a6
+0000:b8f5
+0000:b8ff
+0000:b907
+0000:b917
+0000:b91f
+0000:b926
+0000:b942
+0000:b945
+0000:b94d
+0000:b964
+0000:b977
+0000:b98c
+0000:b993
+0000:b9a0
+0000:b9af
+0000:ba8b
+0000:ba8c
+0000:ba96
+0000:ba9b
+0000:baaf
+0000:bab3
+0000:bab4
+0000:babd
+0000:bac6
+0000:baf4
+0000:baff
+0000:bb06
+0000:bb0e
+0000:bb11
+0000:bb32
+0000:bb49
+0000:bb57
+0000:bb5e
+0000:bb62
+0000:bb6e
+0000:bb6f
+0000:bc0c
+0000:bc8b
+0000:bc90
+0000:bc95
+0000:bca0
+0000:bca7
+0000:bcb2
+0000:bcd2
+0000:bcda
+0000:bcdb
+0000:bcee
+0000:bcf3
+0000:bcfe
+0000:bd0c
+0000:bd1d
+0000:bd20
+0000:bd2b
+0000:bd33
+0000:c025
+0000:c03a
+0000:c04f
+0000:c098
+0000:c0ba
+0000:c0bd
+0000:c0e8
+0000:c0fb
+0000:c21c
+0000:c21d
+0000:c220
+0000:c227
+0000:c22a
+0000:c22d
+0000:c230
+0000:c233
+0000:c236
+0000:c239
+0000:c23c
+0000:c24a
+0000:c289
+0000:c28c
+0000:c300
+0000:c330
+0000:c351
+0000:c365
+0000:c383
+0000:c389
+0000:e680
+0000:e690
+0000:e7c9
+0000:e7e3
+0000:e7e9
+0000:e7ec
+0000:e7f2
+0000:e802
+0fbe:0000
+0fbe:321b
+0fbe:3232
+0fbe:323a
+0fbe:3240
+0fbe:3248
+0fbe:3254
+0fbe:3256
+0fbe:32a7
+0fbe:32c3
+0fbe:32cb
+0fbe:32d1
+0fbe:32d9
+0fbe:32e1
+0fbe:32ed
+0fbe:32ef
+0fbe:3340
+0fbe:3362
+0fbe:336a
+0fbe:3370
+0fbe:3378
+0fbe:3382
+0fbe:3390
+0fbe:33c4
+0fbe:33e5
+0fbe:33ed
+0fbe:33f3
+0fbe:33fb
+0fbe:3403
+0fbe:340b
+0fbe:3417
+0fbe:3419
+0fbe:3569
+0fbe:358f
+0fbe:3597
+0fbe:359d
+0fbe:35a5
+0fbe:35ad
+0fbe:35b5
+0fbe:35bd
+0fbe:35c9
+0fbe:35cb
+0fbe:37b2
+0fbe:37dd
+0fbe:37e5
+0fbe:37eb
+0fbe:37f3
+0fbe:37fb
+0fbe:3803
+0fbe:380b
+0fbe:3813
+0fbe:381f
+0fbe:3821
+0fbe:3abb
+0fbe:3aeb
+0fbe:3af3
+0fbe:3af9
+0fbe:3b01
+0fbe:3b09
+0fbe:3b11
+0fbe:3b19
+0fbe:3b21
+0fbe:3b29
+0fbe:3b35
+0fbe:3b37
+0fbe:3cc6
+0fbe:3cfc
+0fbe:3d04
+0fbe:3d0a
+0fbe:3d12
+0fbe:3d1c
+0fbe:3d26
+0fbe:3d30
+0fbe:3d3a
+0fbe:3d44
+0fbe:3d52
+0fbe:3d53
+0fbe:3d62
+0fbe:3d6f
+0fbe:3d77
+0fbe:3d81
+0fbe:3d8b
+0fbe:3d95
+0fbe:3d9f
+0fbe:3db2
+0fbe:3db3
+0fbe:3db8
+0fbe:3dc0
+0fbe:3dca
+0fbe:3dd4
+0fbe:3dde
+0fbe:3df6
+0fbe:3df7
+0fbe:3dfc
+0fbe:3e04
+0fbe:3e0e
+0fbe:3e18
+0fbe:3e35
+0fbe:3e36
+0fbe:3e3b
+0fbe:3e43
+0fbe:3e4d
+0fbe:3e6f
+0fbe:3e70
+0fbe:3e78
+0fbe:3e9f
+0fbe:3ea0
+0fbe:3ed5
+0fbe:3edd
+0fbe:3ee3
+0fbe:3eeb
+0fbe:3ef3
+0fbe:3efb
+0fbe:3f03
+0fbe:3f0b
+0fbe:3f13
+0fbe:3f1b
+0fbe:3f27
+0fbe:3f29
+0fbe:4128
+0fbe:4163
+0fbe:416b
+0fbe:4171
+0fbe:4179
+0fbe:4183
+0fbe:418d
+0fbe:4197
+0fbe:41a1
+0fbe:41ab
+0fbe:41b5
+0fbe:41c3
+0fbe:437d
+0fbe:4386
+0fbe:4388
+0fbe:43b7
+0fbe:43bf
+0fbe:43c5
+0fbe:43cd
+0fbe:43d5
+0fbe:43dd
+0fbe:43e5
+0fbe:43ed
+0fbe:43f5
+0fbe:43fd
+0fbe:4405
+0fbe:4411
+0fbe:4413
+0fbe:4414
+0fbe:4422
+0fbe:4426
+0fbe:4428
+0fbe:4432
+0fbe:4499
+0fbe:44f5
+0fbe:454e
+0fbe:45a4
+0fbe:45f7
+0fbe:4647
+0fbe:464f
+0fbe:467e
+0fbe:4680
+0fbe:4681
+0fbe:468f
+0fbe:46cf
+0fbe:46d7
+0fbe:46dd
+0fbe:46e5
+0fbe:46ef
+0fbe:46f9
+0fbe:4703
+0fbe:470d
+0fbe:4717
+0fbe:4721
+0fbe:472b
+0fbe:4739
+0fbe:473a
+0fbe:473e
+0fbe:4740
+0fbe:4749
+0fbe:4756
+0fbe:475e
+0fbe:4768
+0fbe:4772
+0fbe:477c
+0fbe:4786
+0fbe:4790
+0fbe:479a
+0fbe:47ad
+0fbe:47ae
+0fbe:47b3
+0fbe:47bb
+0fbe:47c5
+0fbe:47cf
+0fbe:47d9
+0fbe:47e3
+0fbe:47ed
+0fbe:4805
+0fbe:4806
+0fbe:480b
+0fbe:4813
+0fbe:481d
+0fbe:4827
+0fbe:4831
+0fbe:483b
+0fbe:4858
+0fbe:4d17
+0fbe:4d5c
+0fbe:4d64
+0fbe:4d6a
+0fbe:4d72
+0fbe:4d7c
+0fbe:4d86
+0fbe:4d90
+0fbe:4d9a
+0fbe:4da4
+0fbe:4dae
+0fbe:4db8
+0fbe:4dc2
+0fbe:4dd0
+0fbe:6010
+0fbe:6022
+0fbe:6024
+0fbe:602b
+0fbe:6034
+0fbe:603c
+0fbe:6046
+0fbe:6053
+0fbe:6057
+0fbe:605f
+0fbe:6061
+0fbe:6068
+0fbe:606a
+0fbe:6071
+0fbe:607a
+0fbe:60f7
+0fbe:6123
+0fbe:6135
+0fbe:6142
+0fbe:614b
+0fbe:6151
+0fbe:6153
+0fbe:615c
+0fbe:6161
+0fbe:6163
+0fbe:6171
+0fbe:617a
+0fbe:66df
+0fbe:66e9
+0fbe:66f3
+0fbe:66fd
+0fbe:6707
+0fbe:6711
+0fbe:671b
+0fbe:6725
+0fbe:672f
+0fbe:6739
+0fbe:6743
+0fbe:674d
+0fbe:6757
+0fbe:6761
+0fbe:676b
+0fbe:6775
+0fbe:677e
+0fbe:67c2
+0fbe:6806
+0fbe:684a
+0fbe:688e
+0fbe:68d2
+0fbe:6916
+0fbe:695a
+0fbe:699e
+0fbe:69e2
+0fbe:6a26
+0fbe:6a6a
+0fbe:6aae
+0fbe:6af2
+0fbe:6b36
+0fbe:6b7a
+0fbe:6bba
+0fbe:6bcb
+0fbe:6bd8
+0fbe:6be5
+0fbe:6bf2
+0fbe:6bff
+0fbe:6c0c
+0fbe:6c19
+0fbe:6c26
+0fbe:6c33
+0fbe:6c40
+0fbe:6c4d
+0fbe:6c5a
+0fbe:6c67
+0fbe:6c74
+0fbe:6c81
+0fbe:6c8a
+0fbe:6cd2
+0fbe:6d16
+0fbe:6d5a
+0fbe:6d9e
+0fbe:6de2
+0fbe:6e26
+0fbe:6e6a
+0fbe:6eae
+0fbe:6ef2
+0fbe:6f36
+0fbe:6f7a
+0fbe:6fbe
+0fbe:7002
+0fbe:7046
+0fbe:708a
+0fbe:7139
+0fbe:7153
+0fbe:716d
+0fbe:718b
