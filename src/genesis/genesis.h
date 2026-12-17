@@ -62,6 +62,8 @@ void vdp_keep(void);                     /* for gen_borrow and gen_return */
 void vdp_back(void);
 void vdp_tile(uint8_t *out, uint32_t cell, uint32_t row);    /* eight pixels: priority 0x80, palette 0x30, colour */
 uint32_t vdp_rgb(int color);
+uint32_t vdp_rgb_lum(int lum, int color); /* lum 0: in shadow, 1: normal, 2: highlighted */
+extern uint32_t vdp_over_sprites;        /* so many sprites, the first ones, belong to vdp_over, too */
 extern uint32_t vdp_over[VDP_H][VDP_W];  /* the window alone (the plane that does not scroll); 0: not there */
 
 /* ---- sound.c */

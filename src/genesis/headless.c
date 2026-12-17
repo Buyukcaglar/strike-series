@@ -38,7 +38,7 @@ static void on_vblank(void)
     static uint32_t own[VDP_H][VDP_W];
     clock_t t;
     if (fresh) {
-        int x, y, n = 0, m = 0, i, k;
+        int x, y, n = 0, m = 0, i, k, fx = 0, fy = 0;
         static uint8_t near[VDP_H][VDP_W];           /* where objects are: their animation is a tick ahead */
         memset(near, 0, sizeof near);
         for (i = 0; i < scene.views; i++)
@@ -52,9 +52,9 @@ static void on_vblank(void)
         scene_draw(&scene, 1, 1, scene.at.cam_x, scene.at.cam_y, vdp_pic_w, vdp_pic_h, own[0], VDP_W);
         for (y = 0; y < vdp_pic_h; y++)
             for (x = 0; x < vdp_pic_w; x++)
-                if (!vdp_over[y][x] && own[y][x] != vdp_pic[y][x]) { if (near[y][x]) m++; else n++; }
+                if (!vdp_over[y][x] && own[y][x] != vdp_pic[y][x]) { if (near[y][x]) m++; else { if (!n) { fx = x; fy = y; } n++; } }
         if (n) { differ++; off += (uint32_t)n; } else if (m) anim++; else same++;
-        if (n && getenv("SCENE_LOG")) printf("frame %u: %d pixels differ\n", gen_frame_no, n);
+        if (n && getenv("SCENE_LOG")) printf("frame %u: %d pixels differ, the first at %d, %d: %06x, not %06x\n", gen_frame_no, n, fx, fy, own[fy][fx] & 0xffffff, vdp_pic[fy][fx] & 0xffffff);
     }
     t = clock();
     if ((fresh = scene_now(&scene.at))) {

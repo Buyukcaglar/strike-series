@@ -8,7 +8,8 @@ static int clamp(int v, int lo, int hi) { return v > hi ? (hi < lo ? lo : hi) : 
 void scene_colors(Scene *s)
 {
     int i;
-    for (i = 0; i < 64; i++) s->rgb[i] = vdp_rgb(i);
+    s->shadows = vdp_reg[12] & 8;
+    for (i = 0; i < 64; i++) { s->rgb[i] = vdp_rgb(i); s->dark[i] = vdp_rgb_lum(0, i); s->light[i] = vdp_rgb_lum(2, i); }
 }
 
 SceneMap *scene_map(int x, int y, uint32_t key, bool *found)
@@ -141,7 +142,9 @@ void scene_draw(const Scene *s, double t, int k, int ox, int oy, int w, int h, u
             }
             for (x = lo; x < hi; x++) {
                 uint8_t u = top[x];
-                if ((u & 15) && ((u & 0x80) || !(map[x] & 0x80))) o[x] = rgb[u];
+                if (!(u & 15) || (!(u & 0x80) && (map[x] & 0x80))) continue;
+                if (s->shadows && (u & 63) >= 0x3e) o[x] = (u & 1 ? s->dark : s->light)[map[x] & 63];
+                else o[x] = rgb[u];
             }
             last = my;
         }

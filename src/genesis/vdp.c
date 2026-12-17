@@ -204,6 +204,8 @@ void vdp_write(uint32_t a, uint32_t v, int size)
 /* ------------------------------------------------------------------ the picture */
 #define PRI 0x80
 uint32_t vdp_over[VDP_H][VDP_W];
+uint32_t vdp_over_sprites;
+static uint8_t over_ls[VDP_W];               /* 1: the sprite's pixel is one of these */
 static uint8_t lb[2][VDP_W + 32], ls[VDP_W];
 
 void vdp_tile(uint8_t *out, uint32_t cell, uint32_t row)
@@ -262,6 +264,7 @@ static void sprites(int line, int width)
     uint32_t sat = (uint32_t)(vdp_reg[5] & (h40 ? 0x7e : 0x7f)) << 9, n = 0, k;
     int count = 0, cells = 0, maxs = h40 ? 20 : 16;
     memset(ls, 0, sizeof ls);
+    memset(over_ls, 0, sizeof over_ls);
     for (k = 0; k < (h40 ? 80u : 64u); k++) {
         uint32_t e = sat + n * 8;
         int y = (int)(VRAM16(e) & 0x3ff) - 128, x = (int)(VRAM16(e + 6) & 0x1ff);
@@ -281,7 +284,7 @@ static void sprites(int line, int width)
                 if (masked || px <= -8 || px >= width) continue;
                 vdp_tile(t, (at & 0xe800) | ((at + (uint32_t)(cx * h) + (row >> 3)) & 0x7ff), row & 7);
                 for (i = 0; i < 8; i++)
-                    if (px + i >= 0 && px + i < width && (t[i] & 15) && !(ls[px + i] & 15)) ls[px + i] = t[i];
+                    if (px + i >= 0 && px + i < width && (t[i] & 15) && !(ls[px + i] & 15)) { ls[px + i] = t[i]; over_ls[px + i] = k < vdp_over_sprites; }
             }
         }
         n = sz & 0x7f;
@@ -317,11 +320,13 @@ static void draw(int line)
         }
         out[x] = rgb[lum][c];
         if (vdp_over[line][x]) vdp_over[line][x] = a & 15 ? rgb[1][a & 63] : 0;
+        else if (top && over_ls[x]) vdp_over[line][x] = out[x];
     }
     if (vdp_reg[0] & 0x20) for (x = 0; x < 8; x++) out[x] = rgb[1][bg];
 }
 
 uint32_t vdp_rgb(int i) { return rgb[1][i & 63]; }
+uint32_t vdp_rgb_lum(int lum, int i) { return rgb[lum][i & 63]; }
 
 static struct {
     uint8_t vram[0x10000], reg[32];

@@ -26,6 +26,14 @@ callers) and the headless program's `--trace FROM:TO:FILE` (calls and video tran
 What it does not do: the game itself is not changed, so shots still end 64 pixels beyond the original screen's edge and
 enemies act as they always did. Zoomed out far, one can see both.
 
+## BattleTech
+Another engine, and simpler to read: `scene_battletech.c` calls none of the game's routines. The map is two arrays of
+bytes that name blocks of 32x32 pixels, and every object has records that name its picture, whose tiles are read from
+the cartridge. The status display and the messages are the hardware's first sprites; they go to the layer of messages.
+- Enemies further than 100 pixels from the original screen do not exist in the game, so at a wide zoom they appear
+  inside the picture.
+- The game's own zoom (half size, when two players part) is handled in the code but was not seen in a test.
+
 ## Checks
 - `GAME_headless ROM --input ... --wide WxH` takes the scene every tick and compares its middle with the game's own next
   picture. The rotor and other animations are one step ahead in the scene; everything else must be equal. First mission
@@ -35,4 +43,6 @@ enemies act as they always did. Zoomed out far, one can see both.
 - `--hash N` with and without `--steps` or `--wide` must print the same.
 - Jungle Strike (Genesis), 2,800 frames of the first mission: 1,154 pictures, all equal but for animation steps.
   Desert Strike (Genesis), 4,000 frames: 2,951 pictures, the same.
+- BattleTech, 3,300 frames of the first mission: 346 pictures, 43 differ by about 45 pixels (a lamp on a roof, whose next
+  picture the game loads after the scene is read). Two players, 3,900 frames: 730 pictures, all equal but for steps.
 - Only the first mission of each has been tried.

@@ -12,7 +12,7 @@
 #define SCENE_VIEW 512                   /* a view's side */
 #define SCENE_VIEWS 30
 #define SCENE_GRID 256                   /* views lie on multiples of this, so that their maps can be kept */
-#define SCENE_SPRITES 80                 /* in a view */
+#define SCENE_SPRITES 160                /* in a view */
 
 typedef struct SceneSprite {
     int x, y;                            /* world */
@@ -45,6 +45,8 @@ typedef struct Scene {
     int x, y, w, h;                      /* what is covered */
     int views;
     uint32_t rgb[64];
+    uint32_t dark[64], light[64];        /* below a sprite's colours 0x3f and 0x3e, when the hardware's shadows are on */
+    bool shadows;
     SceneView v[SCENE_VIEWS];
 } Scene;
 
