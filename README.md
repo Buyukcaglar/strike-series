@@ -3,11 +3,29 @@
 A project to play *Desert Strike*, *Jungle Strike*, *Urban Strike* and *BattleTech / MechWarrior 3050* as native 64-bit
 Windows programs, by recompiling the original games.
 
-**In development: nothing is playable yet.**
+**In development.** The Genesis versions of the four games build and start, and their first missions can be played;
+nothing has been played to its end yet. The DOS versions of *Desert Strike* and *Jungle Strike*, the launcher,
+widescreen, smooth motion and zoom are still to come (see the plan).
 
 **You need your own copies of the games.** This repository contains scripts and the project's own code only. It has no
 game files and no code generated from them, and never will: the scripts here make your build from your own files, on
 your own computer.
+
+## Building (Windows 10 or 11, 64-bit)
+
+1. Install [Python](https://www.python.org/downloads/) 3.11 or later, with "Add to PATH".
+2. Download this repository and put your cartridge images (unpacked, any file name) into a folder `games` in it.
+3. Start `build.cmd`. The first time it downloads a compiler and SDL3 (about 200 MB), then it recompiles your games.
+4. The programs are in `build\bin`. They contain code made from your copy of the game: keep them to yourself.
+
+| Key | |
+|---|---|
+| Arrows; Z, X, C; A, S, D; Enter | direction pad; A, B, C; X, Y, Z; Start (or a game controller) |
+| Alt+Enter, P | full screen, pause |
+| F8 | CRT filter: off, scanlines, full tube |
+| F9, F10 | television or square pixel shape; whole multiples only |
+
+## Documents
 
 * Plan: [`docs/90-roadmap.md`](docs/90-roadmap.md)
 * Supported versions: [`docs/01-sources.md`](docs/01-sources.md)

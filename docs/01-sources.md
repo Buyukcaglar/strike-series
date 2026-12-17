@@ -11,7 +11,11 @@ Every supported version is identified by its hash. `[!]` marks a dump whose head
 | Desert Strike (comparison) | Genesis (U) [!] | cartridge image | 1,048,576 | `67a9860b` |
 | Jungle Strike (comparison) | Genesis (UEJ) [!] | cartridge image | 2,097,152 | `a5d29735` |
 
-The anchors are provisional until all four games have been compared on screen (roadmap, phase 2).
+Compared on screen (2026-12-17), first mission of each, DOS in DOSBox-X against the recompiled Genesis version:
+Desert Strike's and Jungle Strike's DOS art is redrawn with many more shades (the frigate's hull, the White House), so
+the DOS versions stay the anchors. The Genesis picture is larger (320x224 against 320x200) and its sea has the ship's
+wake. Not compared yet: the DOS versions' frame rate and sound, the Amiga AGA/CD32 Jungle Strike, and the SNES versions
+of Urban Strike and BattleTech, so the last two anchors rest on the wider picture alone.
 
 ## Findings so far
 

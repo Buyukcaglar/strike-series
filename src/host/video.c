@@ -1,0 +1,232 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+/* video.c - the picture on the window, by Direct3D 11, with the CRT filter as a pixel shader.
+ *
+ * The filter works in linear light. A source line is a beam whose width grows with its brightness; each screen pixel
+ * takes the beam's mean over its own height (several samples), so the lines stay even at any window size. */
+#define COBJMACROS
+#define WIN32_LEAN_AND_MEAN
+#include <initguid.h>
+#include <windows.h>
+#include <d3d11.h>
+#include <d3dcompiler.h>
+#include <dxgi1_4.h>
+#include <stdio.h>
+#include <string.h>
+#include "video.h"
+
+#define TEX_W 2048
+#define TEX_H 1024
+
+static const char shader[] =
+"cbuffer C : register(b0) { float2 src; float2 tex; float2 dst; float2 org; float crt; float3 pad; };\n"
+"Texture2D T : register(t0); SamplerState L : register(s0);\n"
+"float4 vs(uint i : SV_VertexID) : SV_Position { return float4(i == 1 ? 3 : -1, i == 2 ? -3 : 1, 0, 1); }\n"
+"float3 lin(float3 c) { return c * c * (0.3 * c + 0.7); }\n"
+"float3 enc(float3 c) { return pow(saturate(c), 1 / 2.2); }\n"
+"float3 px(float2 p) { p = clamp(p, 0.5, src - 0.5); return lin(T.SampleLevel(L, p / tex, 0).rgb); }\n"
+/* source pixels with edges one screen pixel wide, at any scale */
+"float edge(float x, float scale) { float i = floor(x - 0.5); float f = x - 0.5 - i; return i + 0.5 + saturate((f - 0.5) * scale + 0.5); }\n"
+"float4 ps(float4 pos : SV_Position) : SV_Target {\n"
+" float2 uv = (pos.xy - org) / dst;\n"
+" float2 scale = dst / src;\n"
+" if (crt > 1.5) { float2 c = uv * 2 - 1; c *= 1 + c.yx * c.yx * float2(0.020, 0.028); uv = c * 0.5 + 0.5; }\n"
+" float2 b = saturate(min(uv, 1 - uv) * dst + 0.5);\n"
+" float inside = b.x * b.y;\n"
+" if (inside <= 0) return float4(0, 0, 0, 1);\n"
+" float2 p = uv * src;\n"
+" float x = edge(p.x, crt > 0.5 ? max(1, scale.x * 0.6) : scale.x);\n"
+" if (crt < 0.5) return float4(enc(px(float2(x, edge(p.y, scale.y)))) * inside, 1);\n"
+" float3 sum = 0;\n"
+" const int N = 6;\n"
+" for (int s = 0; s < N; s++) {\n"
+"  float y = p.y + ((s + 0.5) / N - 0.5) / scale.y;\n"
+"  float l0 = floor(y - 0.5) + 0.5;\n"
+"  for (int k = 0; k < 2; k++) {\n"
+"   float yl = l0 + k; float3 c = px(float2(x, yl));\n"
+"   float3 w = 0.22 + 0.16 * sqrt(c); float d = y - yl;\n"
+"   sum += c * exp(-d * d / (2 * w * w)) * (0.4 / w);\n"
+"  }\n"
+" }\n"
+" float3 c = sum / N * 1.18;\n"
+" if (crt > 1.5) {\n"
+"  float3 g = 0; float t = 0;\n"
+"  for (int j = -2; j <= 2; j++) for (int i = -2; i <= 2; i++) { float w = exp(-(i * i + j * j) * 0.35); g += px(p + float2(i, j) * 1.6) * w; t += w; }\n"
+"  c = c * 0.94 + g / t * 0.10;\n"
+"  float m = max(1, floor(dst.y / 720)); uint q = (uint)(pos.x / m) % 3;\n"
+"  float3 a = q == 0 ? float3(1.36, 0.74, 0.74) : q == 1 ? float3(0.74, 1.36, 0.74) : float3(0.74, 0.74, 1.36);\n"
+"  if (scale.y >= 3) c *= a;\n"
+"  float2 v = uv * (1 - uv); c *= pow(saturate(v.x * v.y * 60), 0.12);\n"
+" }\n"
+" return float4(enc(c) * inside, 1);\n"
+"}\n";
+
+static ID3D11Device *dev;
+static ID3D11DeviceContext *ctx;
+static IDXGISwapChain1 *chain;
+static ID3D11RenderTargetView *rtv;
+static ID3D11Texture2D *tex;
+static ID3D11ShaderResourceView *srv;
+static ID3D11Buffer *cb;
+static ID3D11VertexShader *vs;
+static ID3D11PixelShader *ps;
+static ID3D11SamplerState *smp;
+static int win_w, win_h, pic_w, pic_h;
+
+static ID3DBlob *compile(const char *entry, const char *target)
+{
+    ID3DBlob *code = NULL, *err = NULL;
+    if (FAILED(D3DCompile(shader, sizeof shader - 1, "video", NULL, NULL, entry, target, D3DCOMPILE_OPTIMIZATION_LEVEL3, 0, &code, &err)))
+        fprintf(stderr, "shader: %s\n", err ? (const char *)ID3D10Blob_GetBufferPointer(err) : "?");
+    return code;
+}
+
+static bool target(void)
+{
+    ID3D11Texture2D *back;
+    if (FAILED(IDXGISwapChain1_GetBuffer(chain, 0, &IID_ID3D11Texture2D, (void **)&back))) return false;
+    ID3D11Device_CreateRenderTargetView(dev, (ID3D11Resource *)back, NULL, &rtv);
+    ID3D11Texture2D_Release(back);
+    return rtv != NULL;
+}
+
+bool video_init(void *hwnd)
+{
+    static const D3D_DRIVER_TYPE kinds[] = {D3D_DRIVER_TYPE_HARDWARE, D3D_DRIVER_TYPE_WARP};
+    IDXGIFactory2 *fac = NULL;
+    DXGI_SWAP_CHAIN_DESC1 sd = {0};
+    D3D11_TEXTURE2D_DESC td = {0};
+    D3D11_BUFFER_DESC bd = {0};
+    D3D11_SAMPLER_DESC ss = {0};
+    ID3DBlob *a, *b;
+    RECT r;
+    int i;
+    for (i = 0; i < 2 && !dev; i++)
+        D3D11CreateDevice(NULL, kinds[i], NULL, 0, NULL, 0, D3D11_SDK_VERSION, &dev, NULL, &ctx);
+    if (!dev || FAILED(CreateDXGIFactory1(&IID_IDXGIFactory2, (void **)&fac))) return false;
+    GetClientRect(hwnd, &r);
+    win_w = r.right;
+    win_h = r.bottom;
+    sd.Format = DXGI_FORMAT_B8G8R8A8_UNORM;
+    sd.SampleDesc.Count = 1;
+    sd.BufferUsage = DXGI_USAGE_RENDER_TARGET_OUTPUT;
+    sd.BufferCount = 2;
+    sd.SwapEffect = DXGI_SWAP_EFFECT_FLIP_DISCARD;
+    if (FAILED(IDXGIFactory2_CreateSwapChainForHwnd(fac, (IUnknown *)dev, hwnd, &sd, NULL, NULL, &chain))) return false;
+    IDXGIFactory2_MakeWindowAssociation(fac, hwnd, DXGI_MWA_NO_ALT_ENTER);
+    IDXGIFactory2_Release(fac);
+    td.Width = TEX_W;
+    td.Height = TEX_H;
+    td.MipLevels = td.ArraySize = 1;
+    td.Format = DXGI_FORMAT_B8G8R8A8_UNORM;
+    td.SampleDesc.Count = 1;
+    td.BindFlags = D3D11_BIND_SHADER_RESOURCE;
+    ID3D11Device_CreateTexture2D(dev, &td, NULL, &tex);
+    ID3D11Device_CreateShaderResourceView(dev, (ID3D11Resource *)tex, NULL, &srv);
+    bd.ByteWidth = 48;
+    bd.BindFlags = D3D11_BIND_CONSTANT_BUFFER;
+    ID3D11Device_CreateBuffer(dev, &bd, NULL, &cb);
+    ss.Filter = D3D11_FILTER_MIN_MAG_MIP_LINEAR;
+    ss.AddressU = ss.AddressV = ss.AddressW = D3D11_TEXTURE_ADDRESS_CLAMP;
+    ID3D11Device_CreateSamplerState(dev, &ss, &smp);
+    a = compile("vs", "vs_4_0");
+    b = compile("ps", "ps_4_0");
+    if (!a || !b) return false;
+    ID3D11Device_CreateVertexShader(dev, ID3D10Blob_GetBufferPointer(a), ID3D10Blob_GetBufferSize(a), NULL, &vs);
+    ID3D11Device_CreatePixelShader(dev, ID3D10Blob_GetBufferPointer(b), ID3D10Blob_GetBufferSize(b), NULL, &ps);
+    ID3D10Blob_Release(a);
+    ID3D10Blob_Release(b);
+    return target() && tex && srv && cb && smp && vs && ps;
+}
+
+void video_resize(int w, int h)
+{
+    if (!chain || w < 1 || h < 1 || (w == win_w && h == win_h)) return;
+    win_w = w;
+    win_h = h;
+    ID3D11DeviceContext_OMSetRenderTargets(ctx, 0, NULL, NULL);
+    if (rtv) ID3D11RenderTargetView_Release(rtv);
+    rtv = NULL;
+    IDXGISwapChain1_ResizeBuffers(chain, 0, (UINT)w, (UINT)h, DXGI_FORMAT_UNKNOWN, 0);
+    target();
+}
+
+void video_picture(const uint32_t *px, int pitch, int w, int h)
+{
+    D3D11_BOX b = {0, 0, 0, (UINT)w, (UINT)h, 1};
+    pic_w = w;
+    pic_h = h;
+    ID3D11DeviceContext_UpdateSubresource(ctx, (ID3D11Resource *)tex, 0, &b, px, (UINT)pitch * 4, 0);
+}
+
+void video_draw(const VideoOptions *o, bool vsync)
+{
+    static const float black[4] = {0, 0, 0, 1};
+    D3D11_VIEWPORT vp = {0, 0, (float)win_w, (float)win_h, 0, 1};
+    float c[12] = {0}, h = (float)win_h, w, shape;
+    if (!rtv || !pic_w) return;
+    shape = o->tv_shape ? 4.0f / 3.0f : (float)pic_w / (float)pic_h;
+    if (h * shape > (float)win_w) h = (float)win_w / shape;
+    if (o->integer && h >= (float)pic_h) h = (float)((int)(h / (float)pic_h) * pic_h);
+    w = h * shape;
+    c[0] = (float)pic_w;
+    c[1] = (float)pic_h;
+    c[2] = TEX_W;
+    c[3] = TEX_H;
+    c[4] = w;
+    c[5] = h;
+    c[6] = (float)(int)(((float)win_w - w) / 2);
+    c[7] = (float)(int)(((float)win_h - h) / 2);
+    c[8] = (float)o->crt;
+    ID3D11DeviceContext_UpdateSubresource(ctx, (ID3D11Resource *)cb, 0, NULL, c, 0, 0);
+    ID3D11DeviceContext_OMSetRenderTargets(ctx, 1, &rtv, NULL);
+    ID3D11DeviceContext_ClearRenderTargetView(ctx, rtv, black);
+    ID3D11DeviceContext_RSSetViewports(ctx, 1, &vp);
+    ID3D11DeviceContext_IASetPrimitiveTopology(ctx, D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+    ID3D11DeviceContext_VSSetShader(ctx, vs, NULL, 0);
+    ID3D11DeviceContext_PSSetShader(ctx, ps, NULL, 0);
+    ID3D11DeviceContext_PSSetShaderResources(ctx, 0, 1, &srv);
+    ID3D11DeviceContext_PSSetSamplers(ctx, 0, 1, &smp);
+    ID3D11DeviceContext_PSSetConstantBuffers(ctx, 0, 1, &cb);
+    ID3D11DeviceContext_Draw(ctx, 3, 0);
+    if (vsync) IDXGISwapChain1_Present(chain, 1, 0);
+}
+
+bool video_save(const char *path)        /* called after video_draw without vsync: the drawn buffer, not yet shown */
+{
+    ID3D11Texture2D *back = NULL, *copy = NULL;
+    D3D11_TEXTURE2D_DESC d;
+    D3D11_MAPPED_SUBRESOURCE m;
+    FILE *f;
+    UINT x, y;
+    if (FAILED(IDXGISwapChain1_GetBuffer(chain, 0, &IID_ID3D11Texture2D, (void **)&back))) return false;
+    ID3D11Texture2D_GetDesc(back, &d);
+    d.Usage = D3D11_USAGE_STAGING;
+    d.BindFlags = 0;
+    d.CPUAccessFlags = D3D11_CPU_ACCESS_READ;
+    d.MiscFlags = 0;
+    ID3D11Device_CreateTexture2D(dev, &d, NULL, &copy);
+    if (copy) ID3D11DeviceContext_CopyResource(ctx, (ID3D11Resource *)copy, (ID3D11Resource *)back);
+    ID3D11Texture2D_Release(back);
+    if (!copy || FAILED(ID3D11DeviceContext_Map(ctx, (ID3D11Resource *)copy, 0, D3D11_MAP_READ, 0, &m))) return false;
+    if ((f = fopen(path, "wb"))) {
+        fprintf(f, "P6 %u %u 255\n", d.Width, d.Height);
+        for (y = 0; y < d.Height; y++)
+            for (x = 0; x < d.Width; x++) {
+                const uint8_t *p = (const uint8_t *)m.pData + y * m.RowPitch + x * 4;
+                fputc(p[2], f); fputc(p[1], f); fputc(p[0], f);
+            }
+        fclose(f);
+    }
+    ID3D11DeviceContext_Unmap(ctx, (ID3D11Resource *)copy, 0);
+    ID3D11Texture2D_Release(copy);
+    return f != NULL;
+}
+
+void video_quit(void)
+{
+    if (ctx) ID3D11DeviceContext_ClearState(ctx);
+    if (rtv) ID3D11RenderTargetView_Release(rtv);
+    if (chain) IDXGISwapChain1_Release(chain);
+    if (ctx) ID3D11DeviceContext_Release(ctx);
+    if (dev) ID3D11Device_Release(dev);
+}

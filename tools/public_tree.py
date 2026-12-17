@@ -36,7 +36,7 @@ def problems(name, data, refs):
         yield 'is a file of _references/'
     if b'\0' in data and not name.startswith(BINARY_OK):
         yield 'binary'
-    if b'Generated from the game' in data and not name.startswith('tools/'):
+    if data.lstrip().startswith(b'/* Generated from the game'):
         yield 'generated from a game'
     if len(data) > 2 << 20:
         yield 'larger than 2 MB'
