@@ -25,11 +25,12 @@ static const char shader[] =
 "float3 enc(float3 c) { return pow(saturate(c), 1 / 2.2); }\n"
 /* source pixels with edges one screen pixel wide, at any scale */
 "float edge(float x, float scale) { float i = floor(x - 0.5); float f = x - 0.5 - i; return i + 0.5 + saturate((f - 0.5) * scale + 0.5); }\n"
-/* the picture at p, in game pixels */
-"float3 px(float2 p) {\n"
+/* the picture: the world at p, in game pixels, already on its grid; the texts in front at q, on their own grid, which
+ * is another one when the view is zoomed */
+"float3 px(float2 p, float2 q) {\n"
 " float3 c = lin(T.SampleLevel(L, clamp(p * k, 0.5, src * k - 0.5) / tex, 0).rgb);\n"
 " if (over > 0) {\n"
-"  float z = over / src.y; float2 o = (p - src / 2) * z + float2(160, over / 2), s = max(1, dst / src / z);\n"
+"  float z = over / src.y; float2 o = (q - src / 2) * z + float2(160, over / 2), s = max(1, dst / src / z);\n"
 "  if (all(o > 0) && o.x < 320 && o.y < over) { float4 v = O.SampleLevel(L, float2(edge(o.x, s.x), edge(o.y, s.y)) / float2(320, 240), 0); c = lerp(c, lin(v.rgb), v.a); }\n"
 " }\n"
 " return c;\n"
@@ -44,7 +45,7 @@ static const char shader[] =
 " float2 p = uv * src;\n"
 " float2 fine = max(1, scale / k);\n"
 " float x = edge(p.x * k, crt > 0.5 ? max(1, fine.x * 0.6) : fine.x) / k;\n"
-" if (crt < 0.5) return float4(enc(px(float2(x, edge(p.y * k, fine.y) / k))) * inside, 1);\n"
+" if (crt < 0.5) return float4(enc(px(float2(x, edge(p.y * k, fine.y) / k), p)) * inside, 1);\n"
 /* the tube's lines stay what they are when the picture shows more or less of the world */
 " float per = src.y / lines, ly = p.y / per, sy = dst.y / lines, apart = abs(per - 1) < 0.01 ? 0 : per * 0.25;\n"
 " float3 sum = 0;\n"
@@ -53,7 +54,8 @@ static const char shader[] =
 "  float y = ly + ((s + 0.5) / N - 0.5) / sy;\n"
 "  float l0 = floor(y - 0.5) + 0.5;\n"
 "  for (int k = 0; k < 2; k++) {\n"
-"   float yl = l0 + k; float3 c = (px(float2(x, yl * per - apart)) + px(float2(x, yl * per + apart))) / 2;\n"
+"   float yl = l0 + k; float2 a = float2(x, yl * per - apart), b = float2(x, yl * per + apart);\n"
+"   float3 c = (px(a, float2(p.x, a.y)) + px(b, float2(p.x, b.y))) / 2;\n"
 "   float3 w = 0.22 + 0.16 * sqrt(c); float d = y - yl;\n"
 "   sum += c * exp(-d * d / (2 * w * w)) * (0.4 / w);\n"
 "  }\n"
@@ -61,7 +63,7 @@ static const char shader[] =
 " float3 c = sum / N * 1.18;\n"
 " if (crt > 1.5) {\n"
 "  float3 g = 0; float t = 0;\n"
-"  for (int j = -2; j <= 2; j++) for (int i = -2; i <= 2; i++) { float w = exp(-(i * i + j * j) * 0.35); g += px(p + float2(i, j) * 1.6) * w; t += w; }\n"
+"  for (int j = -2; j <= 2; j++) for (int i = -2; i <= 2; i++) { float w = exp(-(i * i + j * j) * 0.35); g += px(p + float2(i, j) * 1.6, p + float2(i, j) * 1.6) * w; t += w; }\n"
 "  c = c * 0.94 + g / t * 0.10;\n"
 "  float m = max(1, floor(dst.y / 720)); uint q = (uint)(pos.x / m) % 3;\n"
 "  float3 a = q == 0 ? float3(1.36, 0.74, 0.74) : q == 1 ? float3(0.74, 1.36, 0.74) : float3(0.74, 0.74, 1.36);\n"
