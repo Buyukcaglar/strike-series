@@ -2,11 +2,13 @@
  * Run a DOS game without a window: scripted keys, pictures, sound, state hashes.
  *
  *   GAME_headless GAME_DIR --frames N [--every N --shots DIR] [--input FRAME:KEY[:LENGTH],...] [--wav FILE] [--hash N]
- *                 [--interp] [--misses FILE] [--args TEXT] [--save DIR] [--dump FRAME:FILE] [-v] */
+ *                 [--interp] [--misses FILE] [--args TEXT] [--save DIR] [--dump FRAME:FILE] [-v]
+ *                 [--roms DIR] [--midi FILE: both synthesizers are there, silent; the game's MIDI goes to FILE] */
 #include "dat.h"
 #include "pc.h"
 #include "rec.h"
 #include "scene.h"
+#include "synth.h"
 #include "view.h"
 #include <stdio.h>
 #include <stdlib.h>
@@ -97,6 +99,8 @@ int main(int argc, char **argv)
             else if (!strcmp(a, "--misses")) misses = v;
             else if (!strcmp(a, "--args")) args = v;
             else if (!strcmp(a, "--save")) save = v;
+            else if (!strcmp(a, "--roms")) synth_find(v, 48000);
+            else if (!strcmp(a, "--midi")) synth_record(v);
             else if (!strcmp(a, "--zoom")) { view_opt.zoom = atoi(v); view = true; }
             else if (!strcmp(a, "--calls")) { sscanf(v, "%u:%u", &c_from, &c_to); calls = fopen(strrchr(v, ':') + 1, "w"); }     /* FROM:TO:FILE */
             else if (!strcmp(a, "--dump")) { dump_at = (unsigned)atoi(v); dump = strchr(v, ':'); if (dump) dump++; }

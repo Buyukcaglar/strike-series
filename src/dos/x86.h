@@ -101,8 +101,11 @@ static inline uint32_t flags_get(void)
     return C.cf | 2u | (uint32_t)pf_() << 2 | (uint32_t)C.af << 4 | (uint32_t)!C.zr << 6 | (uint32_t)(C.sr < 0) << 7
         | (uint32_t)C.tf << 8 | (uint32_t)C.ifl << 9 | (uint32_t)C.df << 10 | (uint32_t)C.of << 11 | C.high;
 }
+/* interrupts turned on: look at the waiting ones after the next instruction, not at the next timed event */
+static inline void x86_ints_on(void) { if (!C.ifl && C.next > C.now + 1) C.next = C.now + 1; C.ifl = 1; }
 static inline void flags_set(uint32_t f, int w)
 {
+    if (f & 0x200) x86_ints_on();
     C.cf = f & 1; C.pr = f & 4 ? 0 : 1; C.af = f >> 4 & 1; C.zr = !(f >> 6 & 1); C.sr = f & 0x80 ? -1 : 0;
     C.tf = f >> 8 & 1; C.ifl = f >> 9 & 1; C.df = f >> 10 & 1; C.of = f >> 11 & 1;
     C.high = w == 4 ? f & 0x47000 : (C.high & 0x40000) | (f & 0x7000);

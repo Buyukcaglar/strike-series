@@ -112,6 +112,50 @@ def genesis_game(game, rom):
     return jobs, inc
 
 
+MT32 = os.path.join(EXT, 'munt-libmt32emu_2_8_6', 'mt32emu', 'src')
+SC55 = os.path.join(EXT, 'Nuked-SC55-0.7.0', 'src')
+
+
+def write_if_changed(path, text):
+    if not os.path.exists(path) or open(path).read() != text:
+        with open(path, 'w') as f:
+            f.write(text)
+
+
+def synth_jobs():
+    """the Roland synthesizers: Munt's mt32emu and Nuked-SC55, compiled from their sources as their CMake would"""
+    if not os.path.isdir(MT32) or not os.path.isdir(SC55):
+        sys.exit('the synthesizers are missing: run python tools/fetch.py')
+    write_if_changed(os.path.join(MT32, 'config.h'),
+                     '#ifndef MT32EMU_CONFIG_H\n#define MT32EMU_CONFIG_H\n#define MT32EMU_VERSION "2.8.6"\n#define MT32EMU_VERSION_MAJOR 2\n'
+                     '#define MT32EMU_VERSION_MINOR 8\n#define MT32EMU_VERSION_PATCH 6\n#define MT32EMU_EXPORTS_TYPE 1\n'
+                     '#undef MT32EMU_SHARED\n#define MT32EMU_WITH_VERSION_TAGGING 0\n#undef MT32EMU_RUNTIME_VERSION_CHECK\n#endif\n')
+    text = open(os.path.join(SC55, 'backend', 'config.h.in')).read()
+    for k, v in (('#cmakedefine01 NUKED_ENABLE_ASIO', '#define NUKED_ENABLE_ASIO 0'), ('#cmakedefine01 NUKED_ENABLE_DECODER2', '#define NUKED_ENABLE_DECODER2 1'),
+                 ('@CMAKE_PROJECT_VERSION@', '0.7.0'), ('@NUKED_SOURCE@', 'https://github.com/jcmoyer/Nuked-SC55'),
+                 ('@CMAKE_PROJECT_VERSION_MAJOR@', '0'), ('@CMAKE_PROJECT_VERSION_MINOR@', '7'), ('@CMAKE_PROJECT_VERSION_PATCH@', '0')):
+        text = text.replace(k, v)
+    write_if_changed(os.path.join(SC55, 'backend', 'config.h'), text)
+    o = os.path.join(B, 'obj', 'synth')
+    cxx = ['-O2', '-w', '-std=c++23']
+    jobs = []
+    for f in ('Analog BReverbModel Display File FileStream LA32FloatWaveGenerator LA32Ramp LA32WaveGenerator MidiStreamParser Part '
+              'Partial PartialManager Poly ROMInfo Synth Tables TVA TVF TVP sha1/sha1 SampleRateConverter c_interface/c_interface '
+              'srchelper/srctools/src/FIRResampler srchelper/srctools/src/SincResampler srchelper/srctools/src/IIR2xResampler '
+              'srchelper/srctools/src/LinearResampler srchelper/srctools/src/ResamplerModel srchelper/InternalResampler').split():
+        jobs.append((os.path.join(MT32, f + '.cpp'), os.path.join(o, 'mt32', f.replace('/', '_') + '.o'),
+                     cxx + ['-DMT32EMU_WITH_INTERNAL_RESAMPLER', '-I' + MT32, '-I' + os.path.join(MT32, 'srchelper', 'srctools', 'include')]))
+    sc = ['-I' + os.path.join(SC55, 'backend'), '-I' + SC55, '-include', 'cstdlib']     # two files use exit() without it
+    for f in glob.glob(os.path.join(SC55, 'backend', '*.cpp')) + glob.glob(os.path.join(SC55, 'backend', 'decoder2', '*.cpp')) + \
+            [os.path.join(SC55, 'common', 'rom_loader.cpp'), os.path.join(SC55, 'common', 'term_io.cpp')]:
+        rel = os.path.relpath(f, SC55)[:-4].replace(os.sep, '_')
+        jobs.append((f, os.path.join(o, 'sc55', rel + '.o'), cxx + sc))
+    jobs.append((os.path.join(SC55, 'backend', 'sha', 'sha224-256.c'), os.path.join(o, 'sc55', 'sha224-256.o'), ['-O2', '-w']))
+    jobs.append((os.path.join(ROOT, 'src', 'dos', 'synth.cpp'), os.path.join(B, 'obj', 'dos', 'synth.o'),
+                 ['-O2', '-std=c++23', '-Wall', '-Wextra', '-I' + MT32] + sc))
+    return jobs
+
+
 def dos_game(game, path):
     name = games.GAMES[game][3]
     gen = os.path.join(B, 'gen', game)
@@ -132,7 +176,7 @@ def dos_game(game, path):
     for s in ('dos/x86', 'dos/rec', 'dos/pc', 'dos/vga', 'dos/files', 'dos/sound', 'dos/dat', 'dos/film', 'dos/scene', 'host/view'):
         jobs.append((os.path.join(ROOT, 'src', s + '.c'), os.path.join(B, 'obj', 'dos', os.path.basename(s) + '.o'),
                      ['-O2', '-Wno-unused-parameter'] + WARN + inc))
-    return jobs, inc
+    return jobs + synth_jobs(), inc
 
 
 def build(game, path, headless):
@@ -156,7 +200,7 @@ def build(game, path, headless):
         objs = compile_all(jobs)
         exe = os.path.join(B, 'bin', game + '_headless.exe')
         os.makedirs(os.path.dirname(exe), exist_ok=True)
-        run([tool('clang'), '-o', exe] + objs)
+        run([tool('clang++'), '-o', exe] + objs + ['-static'])
         print(exe)
         return
     sdl = sorted(glob.glob(os.path.join(EXT, 'SDL3-3*', 'x86_64-w64-mingw32')))
@@ -188,8 +232,8 @@ def build(game, path, headless):
     out = os.path.join(B, 'bin')
     os.makedirs(out, exist_ok=True)
     exe = os.path.join(out, game + '.exe')
-    run([tool('clang'), '-mwindows', '-o', exe] + objs + ['-L' + os.path.join(sdl[-1], 'lib'), '-lSDL3', '-ld3d11',
-                                                          '-ldxgi', '-ld3dcompiler_47', '-luuid', '-lbcrypt', '-static-libgcc'])
+    run([tool('clang++'), '-mwindows', '-o', exe] + objs + ['-L' + os.path.join(sdl[-1], 'lib'), '-lSDL3', '-ld3d11',
+                                                            '-ldxgi', '-ld3dcompiler_47', '-luuid', '-lbcrypt', '-static-libstdc++', '-static-libgcc'])
     shutil.copy2(os.path.join(sdl[-1], 'bin', 'SDL3.dll'), out)
     with open(os.path.join(out, game + '.rom'), 'w', encoding='utf-8') as f:
         f.write(os.path.abspath(path) + '\n')

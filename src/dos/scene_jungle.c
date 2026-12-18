@@ -29,3 +29,6 @@ const SceneGame scene_game = {
     .free_seg = 2, .queue_seg = 0x17d4, .queue_n = 0x17d6, .queue_max = 0x17d8, .sort_n = 0x5dc0, .statics = 0x5d10,
     .head_arg = 0x1fca, .block_arg = 0x1fe0, .blocks = 0x5ce4, .blocks_now = 0x5d1e,
     .emit_static = 0xf090, .emit_moving = 0xf5e0, .map = map};
+
+/* the music device the player chose in the options: 0 none, 1 AdLib, 2 Sound Blaster, 3 MT-32, 4 Sound Canvas */
+const uint32_t dos_music_at = 0x16d9 * 16 + 0x1dc9;     /* data segment, from where the program is loaded */

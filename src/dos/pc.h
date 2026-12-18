@@ -70,3 +70,5 @@ uint8_t snd_in(int port);
 void snd_run(void);                         /* make the sound up to now */
 void snd_speaker(uint32_t divisor, bool on);
 int snd_take(int16_t *to, int frames);
+int snd_midi_missing(void);                 /* the Roland synthesizer the game asked for and found no ROMs of, once; synth.h */
+extern const uint32_t dos_music_at;         /* the game's music device, from the load address: 3 MT-32, 4 Sound Canvas (scene_GAME.c) */

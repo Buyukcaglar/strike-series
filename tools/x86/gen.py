@@ -319,7 +319,7 @@ class Insn:
             return {0xf5: 'C.cf ^= 1;', 0xf8: 'C.cf = 0;', 0xf9: 'C.cf = 1;', 0xfa: 'C.ifl = 0;', 0xfc: 'C.df = 0;', 0xfd: 'C.df = 1;'}[op]
         if op == 0xfb:
             self.end = True
-            return 'C.ip = %s; C.ifl = 1;' % h(self.next())
+            return 'C.ip = %s; x86_ints_on();' % h(self.next())
         if op in (0xf6, 0xf7):
             self.modrm()
             a = self.ge(w)

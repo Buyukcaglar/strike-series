@@ -376,7 +376,7 @@ static bool one(void)                       /* one instruction; true: it ends a 
     case 0xf8: C.cf = 0; return false;
     case 0xf9: C.cf = 1; return false;
     case 0xfa: C.ifl = 0; return false;
-    case 0xfb: C.ifl = 1; return true;
+    case 0xfb: x86_ints_on(); return true;
     case 0xfc: C.df = 0; return false;
     case 0xfd: C.df = 1; return false;
     case 0xfe: modrm(); pe(1, reg ? dec(ge(1), 1) : inc(ge(1), 1)); return false;

@@ -11,7 +11,9 @@
 #include "machine.h"
 #include "pad.h"
 #include "pc.h"
+#include "note.h"
 #include "scene.h"
+#include "synth.h"
 #include "view.h"
 
 const Machine mach = {320, 200, 48000, "a real PC monitor",
@@ -90,8 +92,27 @@ const char *mach_start(const char *path, const char *base)
     const char *wrong = "";
     snprintf(save, sizeof save, "%s%s-saves", base, game_id);
     SDL_CreateDirectory(save);
+    snprintf(save, sizeof save, "%sroms", base);             /* MT-32 and Sound Canvas ROMs, any names */
+    synth_find(save, (int)mach.rate);
+    snprintf(save, sizeof save, "%s%s-saves", base, game_id);
     if (path) wrong = begin(path, save);
     return wrong ? begin(base, save) : NULL;
+}
+
+/* the game's choice of a Roland synthesizer, in its options: which one plays, or why it cannot */
+static void music(void)
+{
+    static int was;
+    char t[200];
+    const int now = synth_used(), missing = snd_midi_missing();
+    if (missing) {
+        snprintf(t, sizeof t, "%s: no ROMs\nPut them into the folder \"roms\" beside this program.", missing == SYNTH_MT32 ? "MT-32" : "Sound Canvas");
+        note_show(t, 5);
+    } else if (now != was && now) {
+        snprintf(t, sizeof t, "Music: %s", synth_name(now));
+        note_show(t, 3);
+    }
+    was = now;
 }
 
 double mach_hz(void) { return (double)PC_HZ / (double)vga_frame(); }
@@ -120,7 +141,9 @@ bool mach_frame(uint16_t p0, uint16_t p1)
         return true;
     }
     set();
-    return pc_frame();
+    if (!pc_frame()) return false;
+    music();
+    return true;
 }
 
 uint32_t mach_frame_no(void) { return pc_frame_no; }

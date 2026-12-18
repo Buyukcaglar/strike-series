@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Download the pinned compiler and SDL3 into tools/external/ (about 200 MB, once). Checked by SHA-256.
+"""Download the pinned compiler, SDL3 and the sources of the two Roland synthesizers (Munt's mt32emu, Nuked-SC55) into
+tools/external/ (about 200 MB, once). Checked by SHA-256.
 
 Usage: python tools/fetch.py
 """
@@ -12,6 +13,10 @@ FILES = [
      GH + 'mstorsjo/llvm-mingw/releases/download/20261215/', 'llvm-mingw-20261215-ucrt-x86_64/bin/clang.exe'),
     ('SDL3-devel-3.4.18-mingw.zip', 'cd98158c8d025a816f430a600b4e9526524e6219ee884ec72bd498b80fd3bf58',
      GH + 'libsdl-org/SDL/releases/download/release-3.4.18/', 'SDL3-3.4.18/x86_64-w64-mingw32/bin/SDL3.dll'),
+    ('munt-libmt32emu_2_8_6.zip', '4199b1f1e09f8d9cf94e2360ff35db2019bd0118793fec3ff303a5d784aba52f',
+     GH + 'munt/munt/archive/refs/tags/libmt32emu_2_8_6.zip', 'munt-libmt32emu_2_8_6/mt32emu/src/Synth.cpp'),
+    ('Nuked-SC55-0.7.0.zip', '162ba0bea9190660bcf1945999aa8a2050c89f3639f605258a21210d6bfc640a',
+     GH + 'jcmoyer/Nuked-SC55/archive/refs/tags/0.7.0.zip', 'Nuked-SC55-0.7.0/src/backend/emu.cpp'),
 ]
 
 
@@ -32,7 +37,7 @@ def main():
                 break
             print('downloading %s ...' % name, flush=True)
             try:
-                urllib.request.urlretrieve(url + name, path)
+                urllib.request.urlretrieve(url if url.endswith('.zip') else url + name, path)   # a folder, or the file itself
             except OSError as e:
                 print('  %s, trying again' % e)
         else:

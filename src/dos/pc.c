@@ -142,7 +142,7 @@ uint32_t pc_in(uint16_t p, int w)
 {
     if (w > 1) { uint32_t lo = pc_in(p, w / 2); return lo | pc_in((uint16_t)(p + w / 2), w / 2) << 4 * w; }
     if (p >= 0x3b0 && p <= 0x3df) return vga_in(p);
-    if (p <= 0x0f || (p >= 0x80 && p <= 0x8f) || (p >= 0x220 && p <= 0x22f) || p == 0x388 || p == 0x389) return snd_in(p);
+    if (p <= 0x0f || (p >= 0x80 && p <= 0x8f) || (p >= 0x220 && p <= 0x22f) || p == 0x388 || p == 0x389 || p == 0x330 || p == 0x331) return snd_in(p);
     switch (p) {
     case 0x20: return irr;
     case 0x21: return imr;
@@ -161,7 +161,7 @@ void pc_out(uint16_t p, int w, uint32_t v)
 {
     if (w > 1) { pc_out(p, w / 2, v & m_(w / 2)); pc_out((uint16_t)(p + w / 2), w / 2, v >> 4 * w); return; }
     if (p >= 0x3b0 && p <= 0x3df) { vga_out(p, (uint8_t)v); return; }
-    if (p <= 0x0f || (p >= 0x80 && p <= 0x8f) || (p >= 0x220 && p <= 0x22f) || p == 0x388 || p == 0x389) { snd_out(p, (uint8_t)v); pc_soon(C.now); return; }
+    if (p <= 0x0f || (p >= 0x80 && p <= 0x8f) || (p >= 0x220 && p <= 0x22f) || p == 0x388 || p == 0x389 || p == 0x330 || p == 0x331) { snd_out(p, (uint8_t)v); pc_soon(C.now); return; }
     switch (p) {
     case 0x20: if ((v & 0xf8) == 0x60) isr &= (uint8_t)~(1 << (v & 7)); else if (v == 0x20) isr &= (uint8_t)(isr - 1); pc_soon(C.now); return;
     case 0x21: imr = (uint8_t)v; pc_soon(C.now); return;
@@ -238,6 +238,24 @@ static void name_at(uint32_t a, char *to, int n) { int i; for (i = 0; i < n - 1 
 static void ok_(void) { C.cf = 0; }
 static void fail(int e) { X(AX) = (uint16_t)e; C.cf = 1; }
 static uint16_t free_from(void) { int i; uint16_t t = 0; for (i = 0; i < mcbs; i++) if (mcb[i][1] && mcb[i][0] + mcb[i][1] > t) t = (uint16_t)(mcb[i][0] + mcb[i][1]); return t; }
+/* A read takes as long as on a fast CD drive of the time: Desert Strike asks for a black palette, then reads the first
+ * pictures of its logo film and sets the film's colours; the black must come first, at the vertical blank between.
+ * The game waits on its "int 21h", with its own interrupt flag, as in DOS. */
+#define READ_RATE 2000000u                  /* bytes a second */
+static bool reading(uint32_t n)
+{
+    static uint64_t until;
+    static uint32_t sp;
+    static bool waiting;
+    if (rd(LIN(CS, (uint16_t)(C.ip - 2)), 2) != 0x21cd) return false;
+    if (waiting && sp != LIN(SS, X(SP))) return false;          /* a read in an interrupt, while another waits: at once */
+    if (!waiting) { waiting = true; sp = LIN(SS, X(SP)); until = C.now + (uint64_t)n * PC_HZ / READ_RATE; }
+    if (C.now >= until) { waiting = false; return false; }
+    C.ip = (uint16_t)(C.ip - 2);
+    C.now = until - C.now > 2000 ? C.now + 2000 : until;
+    return true;
+}
+
 static void int21(void)
 {
     char n[128];
@@ -268,6 +286,7 @@ static void int21(void)
         break;
     case 0x3e: file_close(X(BX)); ok_(); break;
     case 0x3f:
+        if (reading(X(CX))) break;
         k = file_read(X(BX), b, X(CX));
         if (k < 0) { fail(6); break; }
         for (i = 0; i < k; i++) wr(a + (uint32_t)i, 1, b[i]);

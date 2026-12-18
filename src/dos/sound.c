@@ -1,7 +1,9 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later
- * The sound hardware of the DOS games: the DMA controller, a Sound Blaster (DSP 2.01, 8-bit mono), an AdLib (YM3812)
- * and the PC speaker, on virtual time.  From the author's Worms United 64bit project (src/rt/audio.c). */
+ * The sound hardware of the DOS games: the DMA controller, a Sound Blaster (DSP 2.01, 8-bit mono), an AdLib (YM3812),
+ * an MPU-401 with a Roland synthesizer behind it, and the PC speaker, on virtual time.  From the author's Worms United
+ * 64bit project (src/rt/audio.c). */
 #include "pc.h"
+#include "synth.h"
 #include <math.h>
 
 #define SB_BASE 0x220
@@ -562,10 +564,42 @@ static int32_t opl_sample(void)
     return mix;
 }
 
+/* ==== MPU-401, UART mode ================================================================================= */
+/* It answers only when the synthesizer the game chose (its own setting: MT-32 or Sound Canvas) has its ROMs; without
+ * them the game finds no MPU-401 and leaves the choice, as with the real card missing. */
+static struct { uint8_t out[8]; int out_n; bool uart; } g_mpu;
+static int mpu_wanted(void)                 /* what the game chose, SYNTH_NONE while it chose something else */
+{
+    const uint8_t d = dos_music_at ? (uint8_t)rd(LOAD_SEG * 16u + dos_music_at, 1) : 0;
+    return d == 3 ? SYNTH_MT32 : d == 4 ? SYNTH_SC55 : SYNTH_NONE;
+}
+static int mpu_missing;                     /* the game asked for this synthesizer, and its ROMs are not there */
+int snd_midi_missing(void) { int m = mpu_missing; mpu_missing = SYNTH_NONE; return m; }
+static bool mpu_here(void)
+{
+    const int w = mpu_wanted();
+    return w ? synth_has(w) : synth_has(SYNTH_MT32) || synth_has(SYNTH_SC55);
+}
+static void mpu_command(uint8_t v)
+{
+    if (v == 0xFF) {
+        g_mpu.uart = false;
+        g_mpu.out_n = 0;
+        if (mpu_wanted() && !synth_use(mpu_wanted())) return;
+    } else if (v == 0x3F) g_mpu.uart = true;
+    if (g_mpu.out_n < 8) g_mpu.out[g_mpu.out_n++] = 0xFE;
+}
+
 /* ==== ports ============================================================================================== */
 void snd_out(int port, uint8_t v)
 {
     snd_run();
+    if (port == 0x330 || port == 0x331) {
+        if (!mpu_here()) { if (port == 0x331 && v == 0xFF) mpu_missing = mpu_wanted(); return; }
+        if (port == 0x331) mpu_command(v);
+        else if (g_mpu.uart) synth_byte(v);
+        return;
+    }
     if (port <= 0x0F) {
         dma_out((uint16_t)port, v);
         return;
@@ -603,6 +637,15 @@ void snd_out(int port, uint8_t v)
 uint8_t snd_in(int port)
 {
     snd_run();
+    if (port == 0x330 || port == 0x331) {
+        uint8_t v;
+        if (!mpu_here()) return 0xFF;
+        if (port == 0x331) return g_mpu.out_n ? 0x3F : 0xBF;           /* bit 7 clear: a byte to read; bit 6 clear: ready */
+        if (!g_mpu.out_n) return 0xFE;
+        v = g_mpu.out[0];
+        memmove(g_mpu.out, g_mpu.out + 1, (size_t)--g_mpu.out_n);
+        return v;
+    }
     if (port <= 0x0F) return dma_in((uint16_t)port);
     if (port >= 0x80 && port <= 0x8F) {
         int ch;
@@ -650,6 +693,8 @@ void snd_init(int rate)
     for (n = 0; n < 4; n++) g_dma[n].masked = 1;
     memset(&g_sb, 0, sizeof g_sb);
     memset(&g_opl, 0, sizeof g_opl);
+    memset(&g_mpu, 0, sizeof g_mpu);
+    synth_use(SYNTH_NONE);
     for (n = 0; n < 18; n++) { g_opl.op[n].env = 511; g_opl.op[n].stage = 3; }
     g_opl.noise = 1;
     rate_ = rate; made = 0; head = tail = 0; sp_step = 0;
@@ -657,12 +702,15 @@ void snd_init(int rate)
 void snd_run(void)
 {
     static bool busy;
+    static int16_t syn[1024][2];
+    int si = 0, sn = 0;
     uint64_t due = C.now * (uint64_t)rate_ / PC_HZ;
     const double opl_step = OPL_RATE / rate_;
     if (busy) return;
     busy = true;
     for (; made < due; made++) {
-        int32_t fm, dg = 0, v;
+        int32_t fm, dg = 0, v, l, r;
+        if (si == sn) { sn = due - made < 1024 ? (int)(due - made) : 1024; si = 0; synth_render(&syn[0][0], sn); }
         g_opl.pos += opl_step;
         while (g_opl.pos >= 1.0) {
             int32_t s = opl_sample();
@@ -679,8 +727,10 @@ void snd_run(void)
         if (!g_sb.speaker) dg = 0;
         v = (fm + dg) * 3 / 4;                              /* room for nine voices and samples at full scale */
         if (sp_step > 0) { sp_pos += sp_step; sp_pos -= floor(sp_pos); v += sp_pos < 0.5 ? 3000 : -3000; }
-        v = v > 32767 ? 32767 : v < -32768 ? -32768 : v;
-        if (head - tail < KEEP) { buf[head % KEEP][0] = buf[head % KEEP][1] = (int16_t)v; head++; }
+        l = v + syn[si][0]; r = v + syn[si][1]; si++;
+        l = l > 32767 ? 32767 : l < -32768 ? -32768 : l;
+        r = r > 32767 ? 32767 : r < -32768 ? -32768 : r;
+        if (head - tail < KEEP) { buf[head % KEEP][0] = (int16_t)l; buf[head % KEEP][1] = (int16_t)r; head++; }
     }
     busy = false;
     if (g_sb.irq_req) { g_sb.irq_req = 0; pc_irq(SB_IRQ); }
